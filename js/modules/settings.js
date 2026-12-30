@@ -97,7 +97,7 @@ window.SIM004_SETTINGS = (function () {
     html += '<span class="field-hint">Gunakan 1 file PNG transparan yang sudah menggabungkan tanda tangan Kepala Sekolah dan stempel sekolah.</span>';
     html += '</div>';
 
-    html += rangeSlider('ttd-lebar-px', 'ttd_lebar_px', 'Lebar Gambar (px)', 80, 320, lebarPx, 'px');
+    html += rangeSlider('ttd-lebar-px', 'ttd_lebar_px', 'Lebar Gambar (px)', 80, 450, lebarPx, 'px');
     html += rangeSlider('ttd-offset-x', 'ttd_offset_x', 'Geser Horizontal / Offset X (mm)', -60, 40, offsetX, 'mm');
     html += rangeSlider('ttd-offset-y', 'ttd_offset_y', 'Geser Vertikal / Offset Y (mm)', -30, 50, offsetY, 'mm');
 
@@ -122,8 +122,8 @@ window.SIM004_SETTINGS = (function () {
       html += '<img id="ttd-preview-img" class="ttd-preview-img" src="" alt="Pratinjau TTD dan Stempel" hidden>';
     }
     html += '</div>';
-    html += '<div style="font-weight:700;text-decoration:underline;">' + UI.escapeHtml(cfg.nama_kepsek || 'Nama Kepala Sekolah') + '</div>';
-    html += '<div>NIP. ' + UI.escapeHtml(cfg.nip_kepsek || '-') + '</div>';
+    html += '<div style="font-weight:700;text-decoration:none;">' + UI.escapeHtml(cfg.nama_kepsek || 'Nama Kepala Sekolah') + '</div>';
+    html += '<div style="text-decoration:none;">NIP. ' + UI.escapeHtml(cfg.nip_kepsek || '-') + '</div>';
     html += '</div>';
     html += '</div>';
     html += '</div>';
@@ -284,10 +284,20 @@ window.SIM004_SETTINGS = (function () {
         if (resultBox) resultBox.hidden = true;
 
         try {
+          var currentLebar = Number(container.querySelector('#ttd-lebar-px').value || 160);
+          var currentOffsetX = Number(container.querySelector('#ttd-offset-x').value || 0);
+          var currentOffsetY = Number(container.querySelector('#ttd-offset-y').value || 0);
+
+          await window.SIM004_API.post('settings.save', {
+            ttd_lebar_px: currentLebar,
+            ttd_offset_x: currentOffsetX,
+            ttd_offset_y: currentOffsetY
+          });
+
           var resPrint = await window.SIM004_API.post('settings.testPrintTTD', {
-            ttd_lebar_px: Number(container.querySelector('#ttd-lebar-px').value || 160),
-            ttd_offset_x: Number(container.querySelector('#ttd-offset-x').value || 0),
-            ttd_offset_y: Number(container.querySelector('#ttd-offset-y').value || 0)
+            ttd_lebar_px: currentLebar,
+            ttd_offset_x: currentOffsetX,
+            ttd_offset_y: currentOffsetY
           });
 
           if (resultBox) {
