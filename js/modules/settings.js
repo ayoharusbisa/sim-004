@@ -97,9 +97,9 @@ window.SIM004_SETTINGS = (function () {
     html += '<span class="field-hint">Gunakan 1 file PNG transparan yang sudah menggabungkan tanda tangan Kepala Sekolah dan stempel sekolah.</span>';
     html += '</div>';
 
-    html += rangeSlider('ttd-lebar-px', 'ttd_lebar_px', 'Lebar Gambar (px)', 80, 260, lebarPx, 'px');
-    html += rangeSlider('ttd-offset-x', 'ttd_offset_x', 'Geser Horizontal / Offset X (mm)', -20, 20, offsetX, 'mm');
-    html += rangeSlider('ttd-offset-y', 'ttd_offset_y', 'Geser Vertikal / Offset Y (mm)', -10, 25, offsetY, 'mm');
+    html += rangeSlider('ttd-lebar-px', 'ttd_lebar_px', 'Lebar Gambar (px)', 80, 320, lebarPx, 'px');
+    html += rangeSlider('ttd-offset-x', 'ttd_offset_x', 'Geser Horizontal / Offset X (mm)', -60, 40, offsetX, 'mm');
+    html += rangeSlider('ttd-offset-y', 'ttd_offset_y', 'Geser Vertikal / Offset Y (mm)', -30, 50, offsetY, 'mm');
 
     html += '<div class="row-actions">';
     html += '<button id="ttd-test-print-btn" type="button" class="btn btn-secondary">Uji Cetak 1 Halaman</button>';
@@ -116,10 +116,10 @@ window.SIM004_SETTINGS = (function () {
     html += '<div>Kepala Sekolah,</div>';
     html += '<div class="ttd-preview-img-wrap">';
     if (cfg.url_ttd_stempel) {
-      html += '<img id="ttd-preview-img" class="ttd-preview-img" src="' + UI.escapeHtml(cfg.url_ttd_stempel) + '" alt="Pratinjau TTD dan Stempel" width="' + lebarPx + '" height="80">';
+      html += '<img id="ttd-preview-img" class="ttd-preview-img" src="' + UI.escapeHtml(cfg.url_ttd_stempel) + '" alt="Pratinjau TTD dan Stempel">';
     } else {
       html += '<span id="ttd-preview-placeholder" class="text-muted">Belum ada gambar PNG TTD+Stempel</span>';
-      html += '<img id="ttd-preview-img" class="ttd-preview-img" src="" alt="Pratinjau TTD dan Stempel" width="' + lebarPx + '" height="80" hidden>';
+      html += '<img id="ttd-preview-img" class="ttd-preview-img" src="" alt="Pratinjau TTD dan Stempel" hidden>';
     }
     html += '</div>';
     html += '<div style="font-weight:700;text-decoration:underline;">' + UI.escapeHtml(cfg.nama_kepsek || 'Nama Kepala Sekolah') + '</div>';
@@ -159,7 +159,7 @@ window.SIM004_SETTINGS = (function () {
       '<label for="' + id + '">' + UI.escapeHtml(label) + '</label>' +
       '<span id="' + id + '-val" class="mono">' + UI.escapeHtml(String(value)) + ' ' + unit + '</span>' +
       '</div>' +
-      '<input id="' + id + '" name="' + name + '" type="range" min="' + min + '" max="' + max + '" value="' + value + '">' +
+      '<input id="' + id + '" name="' + name + '" type="range" min="' + min + '" max="' + max + '" step="1" value="' + value + '">' +
       '</div>'
     );
   }
@@ -176,7 +176,7 @@ window.SIM004_SETTINGS = (function () {
 
     if (img) {
       img.style.width = Math.round(lebar * 0.75) + 'px';
-      img.style.transform = 'translate(' + offX + 'px, ' + offY + 'px)';
+      img.style.transform = 'translate(' + offX + 'mm, ' + offY + 'mm)';
     }
   }
 
