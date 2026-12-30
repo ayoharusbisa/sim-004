@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#2383E2">
+  <meta name="description" content="SIM-004 Buku Induk Siswa Digital dan Persuratan Sekolah AI UPT SMP Negeri 004 Silagalaga">
+  <title>SIM-004 | UPT SMP Negeri 004 Silagalaga</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sim004_theme');
+        if (saved === 'dark' || saved === 'light') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <!-- Layar Masuk (Login) -->
+  <section id="login-view" class="login-screen" aria-label="Halaman Masuk SIM-004">
+    <div class="login-card">
+      <div class="login-brand">
+        <img src="./icon.svg" alt="Logo SIM-004" width="36" height="36" class="login-logo">
+        <div>
+          <h1 class="login-title">SIM-004</h1>
+          <p class="login-subtitle">UPT SMP Negeri 004 Silagalaga</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="stack-md" novalidate>
+        <div class="field">
+          <label for="login-username">Username</label>
+          <input
+            id="login-username"
+            name="username"
+            type="text"
+            autocomplete="username"
+            placeholder="kepsek, tu1, atau tu2"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="login-password">Kata Sandi</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            placeholder="Masukkan kata sandi"
+            required
+          >
+        </div>
+
+        <label class="checkbox-row" for="login-remember">
+          <input id="login-remember" name="remember" type="checkbox">
+          <span>Ingat Login di Perangkat Ini</span>
+        </label>
+
+        <div id="login-error" class="inline-alert inline-alert-danger" role="alert" hidden></div>
+
+        <button id="login-submit-btn" type="submit" class="btn btn-primary btn-full">
+          Masuk ke SIM-004
+        </button>
+      </form>
+
+      <details class="login-api-details">
+        <summary>Konfigurasi URL Server API (Opsional)</summary>
+        <div class="stack-sm api-config-box">
+          <div class="field">
+            <label for="custom-api-url">URL Web App Apps Script (/exec)</label>
+            <input
+              id="custom-api-url"
+              type="url"
+              placeholder="https://script.google.com/macros/s/.../exec"
+            >
+          </div>
+          <div class="row-actions">
+            <button id="save-custom-api-btn" type="button" class="btn btn-secondary btn-sm">
+              Simpan URL API
+            </button>
+            <button id="reset-custom-api-btn" type="button" class="btn btn-ghost btn-sm">
+              Reset Default
+            </button>
+          </div>
+        </div>
+      </details>
+
+      <div class="login-footer">
+        <button id="login-theme-toggle" type="button" class="btn btn-ghost btn-sm">
+          Ganti Mode Tampilan
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ruang Kerja Aplikasi (App Shell) -->
+  <div id="app-shell" class="app-shell" hidden>
+    <div id="sidebar-backdrop" class="sidebar-backdrop" hidden></div>
+
+    <aside id="app-sidebar" class="sidebar" aria-label="Navigasi Utama">
+      <div class="sidebar-header">
+        <div class="sidebar-brand">
+          <img src="./icon.svg" alt="Logo SIM-004" width="24" height="24">
+          <div class="sidebar-brand-text">
+            <span class="sidebar-app-name">SIM-004</span>
+            <span id="sidebar-school-name" class="sidebar-school-name">UPT SMPN 004 Silagalaga</span>
+          </div>
+        </div>
+        <button id="sidebar-close-btn" type="button" class="btn btn-ghost icon-btn mobile-only" aria-label="Tutup Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav" class="sidebar-nav" aria-label="Daftar Menu 23 Modul"></nav>
+
+      <div class="sidebar-footer">
+        <button id="sppd-slot-btn" type="button" class="nav-item nav-item-disabled" disabled aria-disabled="true" title="Tersedia pada versi 1.5">
+          <span class="nav-label">SPPD Digital (Segera — v1.5)</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="sidebar-open-btn" type="button" class="btn btn-ghost icon-btn mobile-only" aria-label="Buka Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 6h18M3 12h18M3 18h18"/>
+            </svg>
+          </button>
+          <span id="topbar-breadcrumb" class="topbar-breadcrumb">Dashboard</span>
+        </div>
+
+        <div class="topbar-right">
+          <span id="connection-pill" class="status-pill status-ok" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connection-label">Online</span>
+          </span>
+
+          <button id="sync-queue-btn" type="button" class="btn btn-secondary btn-sm" title="Sinkronkan antrean lokal">
+            <span>Sinkronkan</span>
+            <span id="sync-badge" class="badge-count" hidden>0</span>
+          </button>
+
+          <button id="theme-toggle-btn" type="button" class="btn btn-ghost icon-btn" aria-label="Ganti Mode Terang atau Gelap" title="Mode Terang / Gelap">
+            <svg id="theme-icon-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+            <svg id="theme-icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" hidden>
+              <circle cx="12" cy="12" r="5"/>
+              <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
+            </svg>
+          </button>
+
+          <div class="user-menu">
+            <span id="topbar-user-label" class="user-chip">kepsek</span>
+            <button id="logout-btn" type="button" class="btn btn-ghost btn-sm">Keluar</button>
+          </div>
+        </div>
+      </header>
+
+      <div id="offline-banner" class="offline-banner" role="status" hidden>
+        Koneksi internet terputus. Perubahan belum tersinkron akan ditahan di antrean lokal saat fitur offline aktif.
+      </div>
+
+      <main id="main-content" class="main-content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/api.js"></script>
+  <script src="./js/ui.js"></script>
+  <script src="./js/auth.js"></script>
+  <script src="./js/modules/dashboard.js"></script>
+  <script src="./js/modules/settings.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
