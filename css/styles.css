@@ -767,14 +767,14 @@ p {
   border-radius: var(--radius-md);
   background-color: #FFFFFF;
   color: #1A1A1A;
-  padding: 18px;
+  padding: 24px 20px 20px 36px;
   min-height: 210px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   font-family: Georgia, "Times New Roman", serif;
   font-size: 12px;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .ttd-preview-sig {
@@ -784,16 +784,23 @@ p {
 }
 
 .ttd-preview-img-wrap {
-  min-height: 64px;
+  height: 65px;
+  min-height: 65px;
+  max-height: 65px;
   position: relative;
   display: flex;
   align-items: center;
 }
 
 .ttd-preview-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  pointer-events: none;
   display: block;
   height: auto;
-  max-width: 100%;
+  max-width: none;
   object-fit: contain;
 }
 
