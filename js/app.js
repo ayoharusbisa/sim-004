@@ -8,20 +8,14 @@ window.SIM004_APP = (function () {
   var currentRoute = 'dashboard';
 
   var PHASE_MAP = {
-    'siswa': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'ppdb': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'orang-tua': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'guru': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'kelas': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'tahun-pelajaran': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'riwayat-pendidikan': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'kenaikan-kelas': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'mutasi': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'kelulusan': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'alumni': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'import-dapodik': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'laporan': 'Fase 2 (Modul Buku Induk Siswa Digital)',
-    'cetak-buku-induk': 'Fase 2 (Modul Buku Induk Siswa Digital)',
+    'ppdb': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'riwayat-pendidikan': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'kenaikan-kelas': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'mutasi': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'kelulusan': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'alumni': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'laporan': 'Fase 2B (Modul Buku Induk Siswa Digital)',
+    'cetak-buku-induk': 'Fase 2B (Modul Buku Induk Siswa Digital)',
     'surat-masuk': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'surat-keluar': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'buku-agenda': 'Fase 3 (Modul Persuratan & Gemini AI)',
@@ -29,6 +23,33 @@ window.SIM004_APP = (function () {
     'log-aktivitas': 'Fase 4 (Pemeliharaan & Sistem)',
     'backup-restore': 'Fase 4 (Pemeliharaan & Sistem)'
   };
+
+  var LAZY_MODULES = {
+    'tahun-pelajaran': { src: './js/modules/tahun-pelajaran.js?v=1', global: 'SIM004_TAHUN_PELAJARAN' },
+    'kelas': { src: './js/modules/kelas.js?v=1', global: 'SIM004_KELAS' },
+    'siswa': { src: './js/modules/siswa.js?v=1', global: 'SIM004_SISWA' },
+    'orang-tua': { src: './js/modules/orang-tua.js?v=1', global: 'SIM004_ORANG_TUA' },
+    'guru': { src: './js/modules/gtk.js?v=1', global: 'SIM004_GTK' },
+    'import-dapodik': { src: './js/modules/import-dapodik.js?v=1', global: 'SIM004_IMPORT_DAPODIK' }
+  };
+
+  var loadedScripts = {};
+
+  function loadModuleScript(src) {
+    if (loadedScripts[src]) return loadedScripts[src];
+    loadedScripts[src] = new Promise(function (resolve, reject) {
+      var sc = document.createElement('script');
+      sc.src = src;
+      sc.async = true;
+      sc.onload = function () { resolve(); };
+      sc.onerror = function () {
+        delete loadedScripts[src];
+        reject(new Error('Gagal memuat berkas modul ' + src));
+      };
+      document.body.appendChild(sc);
+    });
+    return loadedScripts[src];
+  }
 
   function closeUserDropdown() {
     var dropdown = document.getElementById('user-dropdown');
@@ -145,12 +166,46 @@ window.SIM004_APP = (function () {
       return;
     }
 
+    if (LAZY_MODULES[currentRoute]) {
+      var modDef = LAZY_MODULES[currentRoute];
+      var routeSnapshot = currentRoute;
+      if (window[modDef.global] && typeof window[modDef.global].mount === 'function') {
+        window[modDef.global].mount(main, user, navigateTo);
+        return;
+      }
+      main.innerHTML =
+        '<div class="stack-lg">' +
+        '<div class="skeleton" style="width:220px;height:32px;"></div>' +
+        '<div class="card"><div class="skeleton" style="width:100%;height:180px;"></div></div>' +
+        '</div>';
+      loadModuleScript(modDef.src)
+        .then(function () {
+          if (currentRoute !== routeSnapshot) return;
+          if (window[modDef.global] && typeof window[modDef.global].mount === 'function') {
+            window[modDef.global].mount(main, user, navigateTo);
+          } else {
+            throw new Error('Modul ' + modDef.global + ' tidak terinisialisasi.');
+          }
+        })
+        .catch(function (err) {
+          if (currentRoute !== routeSnapshot) return;
+          var errState = UI.renderErrorState(
+            'Gagal Memuat Modul',
+            err.message || 'Tidak dapat memuat skrip modul.',
+            function () { navigateTo(routeSnapshot); }
+          );
+          main.innerHTML = errState.html;
+          errState.bind(main);
+        });
+      return;
+    }
+
     var phaseInfo = PHASE_MAP[currentRoute] || 'Fase berikutnya';
     main.innerHTML =
       '<div class="form-container">' +
       '<div class="empty-state">' +
-      '<h3>Modul Belum Diaktifkan pada Fase 1</h3>' +
-      '<p>Menu ini dijadwalkan aktif pada <strong>' + UI.escapeHtml(phaseInfo) + '</strong>. Saat ini Anda dapat menguji Login, Dashboard, dan Pengaturan Sekolah.</p>' +
+      '<h3>Modul Belum Diaktifkan pada Fase 2A</h3>' +
+      '<p>Menu ini dijadwalkan aktif pada <strong>' + UI.escapeHtml(phaseInfo) + '</strong>.</p>' +
       '<button id="back-to-dash-btn" type="button" class="btn btn-primary">Kembali ke Dashboard</button>' +
       '</div></div>';
 
@@ -208,10 +263,9 @@ window.SIM004_APP = (function () {
         UI.closeMobileSidebar();
         closeUserDropdown();
         closeChangePasswordModal();
-        var adminModal = document.getElementById('admin-reset-modal');
-        if (adminModal && !adminModal.hidden) {
-          adminModal.hidden = true;
-        }
+        document.querySelectorAll('#main-content .modal-backdrop').forEach(function (m) {
+          if (!m.hidden) m.hidden = true;
+        });
       }
     });
 

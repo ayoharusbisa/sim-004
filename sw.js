@@ -1,18 +1,24 @@
-const CACHE_NAME = 'sim004-shell-v1.2-pra-fase2a';
+const CACHE_NAME = 'sim004-shell-v2.0-fase2a';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './css/styles.css?v=3',
+  './css/styles.css?v=4',
   './js/config.js',
   './js/api.js',
   './js/ui.js?v=3',
   './js/auth.js',
-  './js/modules/dashboard.js',
+  './js/modules/dashboard.js?v=2',
   './js/modules/settings.js?v=2',
   './js/modules/users.js?v=1',
-  './js/app.js?v=3'
+  './js/modules/tahun-pelajaran.js?v=1',
+  './js/modules/kelas.js?v=1',
+  './js/modules/siswa.js?v=1',
+  './js/modules/orang-tua.js?v=1',
+  './js/modules/gtk.js?v=1',
+  './js/modules/import-dapodik.js?v=1',
+  './js/app.js?v=4'
 ];
 
 self.addEventListener('install', (event) => {
