@@ -176,6 +176,7 @@ window.SIM004_SETTINGS = (function () {
 
     if (img) {
       img.style.width = Math.round(lebar * 0.75) + 'px';
+      img.style.height = 'auto';
       img.style.transform = 'translate(' + offX + 'mm, ' + offY + 'mm)';
     }
   }
