@@ -184,15 +184,19 @@ window.SIM004_UI = (function () {
   function openMobileSidebar() {
     var sidebar = document.getElementById('app-sidebar');
     var backdrop = document.getElementById('sidebar-backdrop');
+    var openBtn = document.getElementById('sidebar-open-btn');
     if (sidebar) sidebar.classList.add('is-open');
     if (backdrop) backdrop.hidden = false;
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
   }
 
   function closeMobileSidebar() {
     var sidebar = document.getElementById('app-sidebar');
     var backdrop = document.getElementById('sidebar-backdrop');
+    var openBtn = document.getElementById('sidebar-open-btn');
     if (sidebar) sidebar.classList.remove('is-open');
     if (backdrop) backdrop.hidden = true;
+    if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
   }
 
   function updateConnectionStatus() {

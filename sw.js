@@ -1,17 +1,18 @@
-const CACHE_NAME = 'sim004-shell-v1.1-fase1-v3';
+const CACHE_NAME = 'sim004-shell-v1.2-pra-fase2a';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './css/styles.css?v=2',
+  './css/styles.css?v=3',
   './js/config.js',
   './js/api.js',
-  './js/ui.js',
+  './js/ui.js?v=3',
   './js/auth.js',
   './js/modules/dashboard.js',
   './js/modules/settings.js?v=2',
-  './js/app.js'
+  './js/modules/users.js?v=1',
+  './js/app.js?v=3'
 ];
 
 self.addEventListener('install', (event) => {

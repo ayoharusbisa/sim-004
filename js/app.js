@@ -26,12 +26,53 @@ window.SIM004_APP = (function () {
     'surat-keluar': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'buku-agenda': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'master-template': 'Fase 3 (Modul Persuratan & Gemini AI)',
-    'manajemen-pengguna': 'Fase 4 (Pemeliharaan & Sistem)',
     'log-aktivitas': 'Fase 4 (Pemeliharaan & Sistem)',
     'backup-restore': 'Fase 4 (Pemeliharaan & Sistem)'
   };
 
+  function closeUserDropdown() {
+    var dropdown = document.getElementById('user-dropdown');
+    var menuBtn = document.getElementById('user-menu-btn');
+    if (dropdown) dropdown.hidden = true;
+    if (menuBtn) menuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  function openChangePasswordModal() {
+    closeUserDropdown();
+    UI.closeMobileSidebar();
+    var modal = document.getElementById('change-password-modal');
+    var form = document.getElementById('change-pw-form');
+    var errBox = document.getElementById('cp-error');
+    var oldInput = document.getElementById('cp-old-password');
+    if (form) form.reset();
+    if (errBox) errBox.hidden = true;
+    if (modal) modal.hidden = false;
+    if (oldInput) oldInput.focus();
+  }
+
+  function closeChangePasswordModal() {
+    var modal = document.getElementById('change-password-modal');
+    var form = document.getElementById('change-pw-form');
+    var errBox = document.getElementById('cp-error');
+    if (modal) modal.hidden = true;
+    if (form) form.reset();
+    if (errBox) errBox.hidden = true;
+  }
+
+  function initOptionalLoginBackground() {
+    var loginView = document.getElementById('login-view');
+    if (!loginView) return;
+    var probe = new Image();
+    probe.onload = function () {
+      loginView.classList.add('has-bg-image');
+    };
+    probe.src = './assets/bg-sekolah.webp';
+  }
+
   function showLoginScreen(errorMessage) {
+    UI.closeMobileSidebar();
+    closeUserDropdown();
+    closeChangePasswordModal();
     document.getElementById('app-shell').hidden = true;
     document.getElementById('login-view').hidden = false;
 
@@ -47,12 +88,24 @@ window.SIM004_APP = (function () {
   }
 
   function showAppShell(user) {
+    UI.closeMobileSidebar();
+    closeUserDropdown();
     document.getElementById('login-view').hidden = true;
     document.getElementById('app-shell').hidden = false;
 
     var userLabel = document.getElementById('topbar-user-label');
     if (userLabel) {
-      userLabel.textContent = user.username + ' (' + user.peran + ')';
+      userLabel.textContent = user.username;
+    }
+
+    var ddName = document.getElementById('dropdown-user-name');
+    if (ddName) {
+      ddName.textContent = user.nama_lengkap || user.username;
+    }
+
+    var ddRole = document.getElementById('dropdown-user-role');
+    if (ddRole) {
+      ddRole.textContent = 'Username: ' + user.username + ' (' + user.peran + ')';
     }
 
     var pubCfg = AUTH.getPublicConfig();
@@ -87,6 +140,11 @@ window.SIM004_APP = (function () {
       return;
     }
 
+    if (currentRoute === 'manajemen-pengguna') {
+      window.SIM004_USERS.mount(main, user, openChangePasswordModal);
+      return;
+    }
+
     var phaseInfo = PHASE_MAP[currentRoute] || 'Fase berikutnya';
     main.innerHTML =
       '<div class="form-container">' +
@@ -107,6 +165,7 @@ window.SIM004_APP = (function () {
   function bindGlobalEvents() {
     UI.applyTheme(UI.getTheme());
     UI.updateConnectionStatus();
+    initOptionalLoginBackground();
 
     window.addEventListener('online', UI.updateConnectionStatus);
     window.addEventListener('offline', UI.updateConnectionStatus);
@@ -126,14 +185,107 @@ window.SIM004_APP = (function () {
     var backdrop = document.getElementById('sidebar-backdrop');
     if (backdrop) backdrop.addEventListener('click', UI.closeMobileSidebar);
 
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        UI.closeMobileSidebar();
+    var userMenuBtn = document.getElementById('user-menu-btn');
+    var userDropdown = document.getElementById('user-dropdown');
+    if (userMenuBtn && userDropdown) {
+      userMenuBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var willOpen = userDropdown.hidden;
+        userDropdown.hidden = !willOpen;
+        userMenuBtn.setAttribute('aria-expanded', String(willOpen));
+      });
+    }
+
+    document.addEventListener('click', function (e) {
+      var wrap = document.getElementById('user-menu-wrap');
+      if (wrap && !wrap.contains(e.target)) {
+        closeUserDropdown();
       }
     });
 
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        UI.closeMobileSidebar();
+        closeUserDropdown();
+        closeChangePasswordModal();
+        var adminModal = document.getElementById('admin-reset-modal');
+        if (adminModal && !adminModal.hidden) {
+          adminModal.hidden = true;
+        }
+      }
+    });
+
+    var openCpBtn = document.getElementById('open-change-pw-btn');
+    if (openCpBtn) openCpBtn.addEventListener('click', openChangePasswordModal);
+
+    var sidebarCpBtn = document.getElementById('sidebar-change-pw-btn');
+    if (sidebarCpBtn) sidebarCpBtn.addEventListener('click', openChangePasswordModal);
+
+    var closeCpBtn = document.getElementById('close-change-pw-btn');
+    var cancelCpBtn = document.getElementById('cancel-change-pw-btn');
+    var cpModal = document.getElementById('change-password-modal');
+    if (closeCpBtn) closeCpBtn.addEventListener('click', closeChangePasswordModal);
+    if (cancelCpBtn) cancelCpBtn.addEventListener('click', closeChangePasswordModal);
+    if (cpModal) {
+      cpModal.addEventListener('click', function (e) {
+        if (e.target === cpModal) closeChangePasswordModal();
+      });
+    }
+
+    var cpForm = document.getElementById('change-pw-form');
+    if (cpForm) {
+      cpForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var oldPassword = document.getElementById('cp-old-password').value;
+        var newPassword = document.getElementById('cp-new-password').value;
+        var confirmPassword = document.getElementById('cp-confirm-password').value;
+        var errBox = document.getElementById('cp-error');
+        var submitBtn = document.getElementById('submit-change-pw-btn');
+
+        if (!oldPassword || !newPassword || !confirmPassword) {
+          errBox.textContent = 'Semua kolom kata sandi wajib diisi.';
+          errBox.hidden = false;
+          return;
+        }
+        if (newPassword.length < 6) {
+          errBox.textContent = 'Kata sandi baru minimal 6 karakter.';
+          errBox.hidden = false;
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          errBox.textContent = 'Konfirmasi kata sandi baru tidak cocok.';
+          errBox.hidden = false;
+          return;
+        }
+
+        errBox.hidden = true;
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Menyimpan...';
+
+        try {
+          await window.SIM004_API.post('auth.changeOwnPassword', {
+            oldPassword: oldPassword,
+            newPassword: newPassword
+          });
+          closeChangePasswordModal();
+          UI.showToast('Kata sandi Anda berhasil diperbarui.', 'ok');
+        } catch (err) {
+          errBox.textContent = err.message || 'Gagal mengganti kata sandi.';
+          errBox.hidden = false;
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Simpan Password Baru';
+        }
+      });
+    }
+
     var logoutBtn = document.getElementById('logout-btn');
-    if (logoutBtn) logoutBtn.addEventListener('click', AUTH.logout);
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', function () {
+        closeUserDropdown();
+        AUTH.logout();
+      });
+    }
 
     var syncBtn = document.getElementById('sync-queue-btn');
     if (syncBtn) {
