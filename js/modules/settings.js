@@ -1,0 +1,315 @@
+/**
+ * Modul Pengaturan Sekolah & Kalibrasi TTD + Stempel (Khusus kepsek, FR-04).
+ */
+window.SIM004_SETTINGS = (function () {
+  var UI = window.SIM004_UI;
+
+  function renderSkeleton(container) {
+    container.innerHTML =
+      '<div class="form-container stack-lg">' +
+      '<div class="skeleton" style="width:240px;height:32px;"></div>' +
+      '<div class="card stack-md"><div class="skeleton" style="width:180px;height:20px;"></div><div class="skeleton" style="width:100%;height:140px;"></div></div>' +
+      '<div class="card stack-md"><div class="skeleton" style="width:220px;height:20px;"></div><div class="skeleton" style="width:100%;height:180px;"></div></div>' +
+      '</div>';
+  }
+
+  async function mount(container, user) {
+    if (!user || user.peran !== 'kepsek') {
+      container.innerHTML =
+        '<div class="empty-state" role="alert">' +
+        '<h3>Akses Dibatasi</h3>' +
+        '<p>Halaman Pengaturan Sekolah dan Kalibrasi TTD Digital hanya dapat diakses oleh akun Kepala Sekolah (kepsek).</p>' +
+        '</div>';
+      return;
+    }
+
+    renderSkeleton(container);
+
+    try {
+      var res = await window.SIM004_API.post('settings.get', {});
+      renderForm(container, res);
+    } catch (err) {
+      var errState = UI.renderErrorState(
+        'Gagal Memuat Pengaturan Sekolah',
+        err.message || 'Terjadi kesalahan saat membaca DB_KONFIGURASI.',
+        function () { mount(container, user); }
+      );
+      container.innerHTML = errState.html;
+      errState.bind(container);
+    }
+  }
+
+  function renderForm(container, res) {
+    var cfg = (res && res.config) || {};
+    var hasKey = Boolean(res && res.hasGeminiApiKey);
+    var maskedKey = (res && res.geminiApiKeyMasked) || '';
+    var lebarPx = Number(cfg.ttd_lebar_px || 160);
+    var offsetX = Number(cfg.ttd_offset_x || 0);
+    var offsetY = Number(cfg.ttd_offset_y || 0);
+
+    var html = '<div class="form-container stack-lg">';
+
+    html += '<div class="page-header">';
+    html += '<div><h1>Pengaturan Sekolah</h1>';
+    html += '<p class="page-desc">Kelola identitas instansi, API Key Gemini di server, dan kalibrasi 1 gambar PNG TTD + Stempel.</p></div>';
+    html += '</div>';
+
+    // Form Identitas Instansi & Gemini API Key
+    html += '<form id="settings-main-form" class="stack-lg">';
+
+    html += '<section class="card stack-md">';
+    html += '<h2>Identitas Instansi & Kepala Sekolah</h2>';
+    html += '<div class="form-grid-2">';
+    html += fieldInput('cfg-nama-sekolah', 'nama_sekolah', 'Nama Sekolah', cfg.nama_sekolah || '');
+    html += fieldInput('cfg-npsn', 'npsn', 'NPSN', cfg.npsn || '');
+    html += fieldInput('cfg-kode-unit', 'kode_unit', 'Kode Unit Surat (2027)', cfg.kode_unit || 'SMPN.004-SL');
+    html += fieldInput('cfg-kabkota', 'kabupaten_kota', 'Kabupaten / Kota', cfg.kabupaten_kota || '');
+    html += fieldInput('cfg-nama-kepsek', 'nama_kepsek', 'Nama Kepala Sekolah (dengan gelar)', cfg.nama_kepsek || '');
+    html += fieldInput('cfg-nip-kepsek', 'nip_kepsek', 'NIP Kepala Sekolah', cfg.nip_kepsek || '');
+    html += '</div>';
+    html += '<div class="field"><label for="cfg-alamat">Alamat Sekolah</label><input id="cfg-alamat" name="alamat_sekolah" type="text" value="' + UI.escapeHtml(cfg.alamat_sekolah || '') + '"></div>';
+    html += '<div class="field"><label for="cfg-prompt-gaya">Acuan Gaya Bahasa AI (System Prompt)</label><textarea id="cfg-prompt-gaya" name="system_prompt_gaya">' + UI.escapeHtml(cfg.system_prompt_gaya || '') + '</textarea></div>';
+    html += '</section>';
+
+    // API Key Gemini (Eksklusif PropertiesService)
+    html += '<section class="card stack-md">';
+    html += '<div class="card-header"><h2>Kunci API Gemini (Server PropertiesService)</h2>';
+    html += hasKey
+      ? '<span class="status-pill status-ok">Tersimpan (' + UI.escapeHtml(maskedKey) + ')</span>'
+      : '<span class="status-pill status-warn">Belum Diisi</span>';
+    html += '</div>';
+    html += '<div class="field">';
+    html += '<label for="cfg-gemini-key">Gemini API Key Baru (kosongkan jika tidak ingin mengganti)</label>';
+    html += '<input id="cfg-gemini-key" name="gemini_api_key" type="password" autocomplete="off" placeholder="AIza...">';
+    html += '<span class="field-hint">Disimpan eksklusif di PropertiesService Google Apps Script. Tidak pernah dikirim ulang ke browser atau ditulis ke GitHub.</span>';
+    html += '</div>';
+    html += '</section>';
+
+    // Kalibrasi 1 Gambar PNG TTD + Stempel
+    html += '<section class="card stack-md">';
+    html += '<h2>Kalibrasi 1 Gambar PNG TTD + Stempel</h2>';
+
+    html += '<div class="ttd-calibration-grid">';
+    html += '<div class="stack-md">';
+    html += '<div class="field">';
+    html += '<label for="ttd-file-input">Unggah File PNG Transparan (maks 500 KB)</label>';
+    html += '<input id="ttd-file-input" type="file" accept="image/png">';
+    html += '<span class="field-hint">Gunakan 1 file PNG transparan yang sudah menggabungkan tanda tangan Kepala Sekolah dan stempel sekolah.</span>';
+    html += '</div>';
+
+    html += rangeSlider('ttd-lebar-px', 'ttd_lebar_px', 'Lebar Gambar (px)', 80, 260, lebarPx, 'px');
+    html += rangeSlider('ttd-offset-x', 'ttd_offset_x', 'Geser Horizontal / Offset X (mm)', -20, 20, offsetX, 'mm');
+    html += rangeSlider('ttd-offset-y', 'ttd_offset_y', 'Geser Vertikal / Offset Y (mm)', -10, 25, offsetY, 'mm');
+
+    html += '<div class="row-actions">';
+    html += '<button id="ttd-test-print-btn" type="button" class="btn btn-secondary">Uji Cetak 1 Halaman</button>';
+    html += '</div>';
+    html += '<div id="ttd-test-result" class="inline-alert inline-alert-ok" hidden></div>';
+    html += '</div>';
+
+    // Pratinjau mini blok TTD
+    html += '<div class="stack-sm">';
+    html += '<span class="field-hint">Pratinjau Mini Blok Tanda Tangan</span>';
+    html += '<div class="ttd-preview-box">';
+    html += '<div class="ttd-preview-sig">';
+    html += '<div>Silagalaga, 30 Desember 2026</div>';
+    html += '<div>Kepala Sekolah,</div>';
+    html += '<div class="ttd-preview-img-wrap">';
+    if (cfg.url_ttd_stempel) {
+      html += '<img id="ttd-preview-img" class="ttd-preview-img" src="' + UI.escapeHtml(cfg.url_ttd_stempel) + '" alt="Pratinjau TTD dan Stempel" width="' + lebarPx + '" height="80">';
+    } else {
+      html += '<span id="ttd-preview-placeholder" class="text-muted">Belum ada gambar PNG TTD+Stempel</span>';
+      html += '<img id="ttd-preview-img" class="ttd-preview-img" src="" alt="Pratinjau TTD dan Stempel" width="' + lebarPx + '" height="80" hidden>';
+    }
+    html += '</div>';
+    html += '<div style="font-weight:700;text-decoration:underline;">' + UI.escapeHtml(cfg.nama_kepsek || 'Nama Kepala Sekolah') + '</div>';
+    html += '<div>NIP. ' + UI.escapeHtml(cfg.nip_kepsek || '-') + '</div>';
+    html += '</div>';
+    html += '</div>';
+    html += '</div>';
+
+    html += '</div>';
+    html += '</section>';
+
+    html += '<div class="row-actions">';
+    html += '<button id="settings-save-btn" type="submit" class="btn btn-primary">Simpan Pengaturan Sekolah</button>';
+    html += '</div>';
+
+    html += '</form>';
+    html += '</div>';
+
+    container.innerHTML = html;
+
+    bindSettingsEvents(container);
+  }
+
+  function fieldInput(id, name, label, value) {
+    return (
+      '<div class="field">' +
+      '<label for="' + id + '">' + UI.escapeHtml(label) + '</label>' +
+      '<input id="' + id + '" name="' + name + '" type="text" value="' + UI.escapeHtml(value) + '">' +
+      '</div>'
+    );
+  }
+
+  function rangeSlider(id, name, label, min, max, value, unit) {
+    return (
+      '<div class="range-row">' +
+      '<div class="range-row-head">' +
+      '<label for="' + id + '">' + UI.escapeHtml(label) + '</label>' +
+      '<span id="' + id + '-val" class="mono">' + UI.escapeHtml(String(value)) + ' ' + unit + '</span>' +
+      '</div>' +
+      '<input id="' + id + '" name="' + name + '" type="range" min="' + min + '" max="' + max + '" value="' + value + '">' +
+      '</div>'
+    );
+  }
+
+  function updatePreviewTransform(container) {
+    var img = container.querySelector('#ttd-preview-img');
+    var lebar = Number(container.querySelector('#ttd-lebar-px').value || 160);
+    var offX = Number(container.querySelector('#ttd-offset-x').value || 0);
+    var offY = Number(container.querySelector('#ttd-offset-y').value || 0);
+
+    container.querySelector('#ttd-lebar-px-val').textContent = lebar + ' px';
+    container.querySelector('#ttd-offset-x-val').textContent = offX + ' mm';
+    container.querySelector('#ttd-offset-y-val').textContent = offY + ' mm';
+
+    if (img) {
+      img.style.width = Math.round(lebar * 0.75) + 'px';
+      img.style.transform = 'translate(' + offX + 'px, ' + offY + 'px)';
+    }
+  }
+
+  function bindSettingsEvents(container) {
+    var form = container.querySelector('#settings-main-form');
+    var fileInput = container.querySelector('#ttd-file-input');
+    var testBtn = container.querySelector('#ttd-test-print-btn');
+
+    ['#ttd-lebar-px', '#ttd-offset-x', '#ttd-offset-y'].forEach(function (sel) {
+      var el = container.querySelector(sel);
+      if (el) {
+        el.addEventListener('input', function () {
+          updatePreviewTransform(container);
+        });
+      }
+    });
+    updatePreviewTransform(container);
+
+    // Unggah PNG TTD + Stempel
+    if (fileInput) {
+      fileInput.addEventListener('change', function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+
+        if (file.type !== 'image/png') {
+          UI.showToast('File harus berformat PNG transparan (image/png).', 'danger');
+          fileInput.value = '';
+          return;
+        }
+        if (file.size > 512 * 1024) {
+          UI.showToast('Ukuran gambar PNG maksimal 500 KB.', 'danger');
+          fileInput.value = '';
+          return;
+        }
+
+        var reader = new FileReader();
+        reader.onload = async function () {
+          var dataUrl = String(reader.result || '');
+          try {
+            UI.showToast('Mengunggah PNG TTD+Stempel ke Google Drive...', 'ok');
+            var upRes = await window.SIM004_API.post('settings.uploadTTD', {
+              base64: dataUrl,
+              mimeType: file.type,
+              fileName: file.name
+            });
+
+            var img = container.querySelector('#ttd-preview-img');
+            var placeholder = container.querySelector('#ttd-preview-placeholder');
+            if (img) {
+              img.src = dataUrl;
+              img.hidden = false;
+            }
+            if (placeholder) placeholder.hidden = true;
+            UI.showToast('Gambar TTD+Stempel tersimpan di Drive (' + upRes.ttd_file_id + ').', 'ok');
+          } catch (err) {
+            UI.showToast(err.message || 'Gagal mengunggah PNG TTD+Stempel.', 'danger');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Simpan Pengaturan
+    if (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var saveBtn = container.querySelector('#settings-save-btn');
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Menyimpan...';
+
+        var fd = new FormData(form);
+        var payload = {};
+        fd.forEach(function (val, key) {
+          payload[key] = String(val);
+        });
+
+        try {
+          var saved = await window.SIM004_API.post('settings.save', payload);
+          if (saved && saved.publicConfig) {
+            window.SIM004_AUTH.setPublicConfig(saved.publicConfig);
+            var schoolEl = document.getElementById('sidebar-school-name');
+            if (schoolEl && saved.publicConfig.nama_sekolah) {
+              schoolEl.textContent = saved.publicConfig.nama_sekolah;
+            }
+          }
+          var keyInput = container.querySelector('#cfg-gemini-key');
+          if (keyInput) keyInput.value = '';
+          UI.showToast('Pengaturan sekolah berhasil disimpan.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal menyimpan pengaturan.', 'danger');
+        } finally {
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Simpan Pengaturan Sekolah';
+        }
+      });
+    }
+
+    // Uji Cetak 1 Halaman A4
+    if (testBtn) {
+      testBtn.addEventListener('click', async function () {
+        testBtn.disabled = true;
+        testBtn.textContent = 'Membuat PDF A4...';
+        var resultBox = container.querySelector('#ttd-test-result');
+        if (resultBox) resultBox.hidden = true;
+
+        try {
+          var resPrint = await window.SIM004_API.post('settings.testPrintTTD', {
+            ttd_lebar_px: Number(container.querySelector('#ttd-lebar-px').value || 160),
+            ttd_offset_x: Number(container.querySelector('#ttd-offset-x').value || 0),
+            ttd_offset_y: Number(container.querySelector('#ttd-offset-y').value || 0)
+          });
+
+          if (resultBox) {
+            resultBox.innerHTML =
+              'PDF uji A4 berhasil dibuat: <a href="' +
+              UI.escapeHtml(resPrint.url_pdf) +
+              '" target="_blank" rel="noopener noreferrer"><strong>Buka ' +
+              UI.escapeHtml(resPrint.file_name) +
+              '</strong></a>';
+            resultBox.hidden = false;
+          }
+          UI.showToast('Lembar uji cetak A4 siap dibuka di Google Drive.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal membuat lembar uji cetak A4.', 'danger');
+        } finally {
+          testBtn.disabled = false;
+          testBtn.textContent = 'Uji Cetak 1 Halaman';
+        }
+      });
+    }
+  }
+
+  return {
+    mount: mount
+  };
+})();
