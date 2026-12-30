@@ -1,16 +1,16 @@
-const CACHE_NAME = 'sim004-shell-v1.1-fase1';
+const CACHE_NAME = 'sim004-shell-v1.1-fase1-v2';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './css/styles.css',
+  './css/styles.css?v=2',
   './js/config.js',
   './js/api.js',
   './js/ui.js',
   './js/auth.js',
   './js/modules/dashboard.js',
-  './js/modules/settings.js',
+  './js/modules/settings.js?v=2',
   './js/app.js'
 ];
 
