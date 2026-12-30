@@ -59,9 +59,10 @@ window.SIM004_DASHBOARD = (function () {
     html += '</div>';
     html += '</div>';
 
-    // 4 Kartu Statistik Nyata
+    // 5 Kartu Statistik Nyata
     html += '<div class="stats-grid">';
-    html += renderStatCard('Siswa Aktif', stats.siswa_aktif || 0, 'Mutasi tercatat: ' + (stats.siswa_mutasi || 0));
+    html += renderStatCard('Siswa Aktif', stats.siswa_aktif || 0, 'Status Aktif di Master_Siswa');
+    html += renderStatCard('Siswa Mutasi', stats.siswa_mutasi || 0, 'Tercatat di Data_Mutasi');
     html += renderStatCard('GTK Aktif', stats.gtk_aktif || 0, 'Guru & Tenaga Kependidikan aktif');
     html += renderStatCard('Surat Masuk Menunggu', stats.surat_masuk_menunggu || 0, 'Status Baru atau Diproses');
     html += renderStatCard('Surat Keluar (' + (stats.tahun_berjalan || 2027) + ')', stats.surat_keluar_tahun_ini || 0, 'Nomor urut tahun berjalan');

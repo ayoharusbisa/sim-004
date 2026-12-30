@@ -1140,6 +1140,58 @@ img.ttd-preview-img,
   gap: 10px;
 }
 
+.photo-upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-subtle);
+}
+
+.student-photo-box {
+  width: 90px;
+  height: 112px;
+  flex-shrink: 0;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 4px;
+  overflow: hidden;
+}
+
+.student-photo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+@media print {
+  .sidebar,
+  .topbar,
+  .offline-banner,
+  .toast-container,
+  .no-print {
+    display: none !important;
+  }
+
+  .main-content {
+    padding: 0 !important;
+  }
+
+  .card {
+    break-inside: avoid;
+    border-color: #CCCCCC;
+  }
+}
+
 .modal-header {
   padding: 16px 20px;
   border-bottom: 1px solid var(--border-hairline);

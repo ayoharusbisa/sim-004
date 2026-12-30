@@ -8,14 +8,6 @@ window.SIM004_APP = (function () {
   var currentRoute = 'dashboard';
 
   var PHASE_MAP = {
-    'ppdb': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'riwayat-pendidikan': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'kenaikan-kelas': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'mutasi': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'kelulusan': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'alumni': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'laporan': 'Fase 2B (Modul Buku Induk Siswa Digital)',
-    'cetak-buku-induk': 'Fase 2B (Modul Buku Induk Siswa Digital)',
     'surat-masuk': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'surat-keluar': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'buku-agenda': 'Fase 3 (Modul Persuratan & Gemini AI)',
@@ -27,10 +19,18 @@ window.SIM004_APP = (function () {
   var LAZY_MODULES = {
     'tahun-pelajaran': { src: './js/modules/tahun-pelajaran.js?v=1', global: 'SIM004_TAHUN_PELAJARAN' },
     'kelas': { src: './js/modules/kelas.js?v=1', global: 'SIM004_KELAS' },
-    'siswa': { src: './js/modules/siswa.js?v=1', global: 'SIM004_SISWA' },
+    'siswa': { src: './js/modules/siswa.js?v=2', global: 'SIM004_SISWA' },
     'orang-tua': { src: './js/modules/orang-tua.js?v=1', global: 'SIM004_ORANG_TUA' },
     'guru': { src: './js/modules/gtk.js?v=1', global: 'SIM004_GTK' },
-    'import-dapodik': { src: './js/modules/import-dapodik.js?v=1', global: 'SIM004_IMPORT_DAPODIK' }
+    'import-dapodik': { src: './js/modules/import-dapodik.js?v=1', global: 'SIM004_IMPORT_DAPODIK' },
+    'ppdb': { src: './js/modules/ppdb.js?v=1', global: 'SIM004_PPDB' },
+    'riwayat-pendidikan': { src: './js/modules/riwayat-pendidikan.js?v=1', global: 'SIM004_RIWAYAT_PENDIDIKAN' },
+    'kenaikan-kelas': { src: './js/modules/kenaikan-kelas.js?v=1', global: 'SIM004_KENAIKAN_KELAS' },
+    'mutasi': { src: './js/modules/mutasi.js?v=1', global: 'SIM004_MUTASI' },
+    'kelulusan': { src: './js/modules/kelulusan.js?v=1', global: 'SIM004_KELULUSAN' },
+    'alumni': { src: './js/modules/alumni.js?v=1', global: 'SIM004_ALUMNI' },
+    'laporan': { src: './js/modules/laporan.js?v=1', global: 'SIM004_LAPORAN' },
+    'cetak-buku-induk': { src: './js/modules/cetak-buku-induk.js?v=1', global: 'SIM004_CETAK_BUKU_INDUK' }
   };
 
   var loadedScripts = {};
@@ -204,7 +204,7 @@ window.SIM004_APP = (function () {
     main.innerHTML =
       '<div class="form-container">' +
       '<div class="empty-state">' +
-      '<h3>Modul Belum Diaktifkan pada Fase 2A</h3>' +
+      '<h3>Modul Belum Diaktifkan pada Fase 2</h3>' +
       '<p>Menu ini dijadwalkan aktif pada <strong>' + UI.escapeHtml(phaseInfo) + '</strong>.</p>' +
       '<button id="back-to-dash-btn" type="button" class="btn btn-primary">Kembali ke Dashboard</button>' +
       '</div></div>';

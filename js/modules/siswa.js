@@ -124,6 +124,13 @@ window.SIM004_SISWA = (function () {
 
     // Tab Biodata Siswa
     html += '<div data-sis-panel="biodata" class="stack-md">';
+    html += '<div class="photo-upload-row">';
+    html += '<div class="student-photo-box"><img id="sis-photo-preview" src="" alt="Pas Foto Siswa" hidden><span id="sis-photo-empty" class="field-hint">Belum ada foto</span></div>';
+    html += '<div class="stack-sm" style="flex:1;min-width:0;">';
+    html += '<div class="field"><label for="sis-photo-input">Pas Foto Siswa (Unggah / Kamera)</label>';
+    html += '<input id="sis-photo-input" type="file" accept="image/*" capture="environment"></div>';
+    html += '<span id="sis-photo-hint" class="field-hint">Kompres otomatis ke JPEG maks lebar 500 px (~50-120 KB), disimpan privat di Google Drive sekolah.</span>';
+    html += '</div></div>';
     html += '<div class="form-grid-2">';
     html += field('sis-nama', 'nama_lengkap', 'Nama Lengkap Siswa', 'text', true);
     html += field('sis-nis', 'nis', 'NIS', 'text');
@@ -190,6 +197,72 @@ window.SIM004_SISWA = (function () {
     var errBox = container.querySelector('#sis-error');
     var titleEl = container.querySelector('#sis-modal-title');
     var submitBtn = container.querySelector('#sis-submit');
+    var photoInput = container.querySelector('#sis-photo-input');
+    var photoPreview = container.querySelector('#sis-photo-preview');
+    var photoEmpty = container.querySelector('#sis-photo-empty');
+    var photoHint = container.querySelector('#sis-photo-hint');
+    var pendingPhotoBase64 = '';
+
+    function resetPhotoUi() {
+      pendingPhotoBase64 = '';
+      if (photoInput) photoInput.value = '';
+      if (photoPreview) { photoPreview.src = ''; photoPreview.hidden = true; }
+      if (photoEmpty) { photoEmpty.textContent = 'Belum ada foto'; photoEmpty.hidden = false; }
+      if (photoHint) photoHint.textContent = 'Kompres otomatis ke JPEG maks lebar 500 px (~50-120 KB), disimpan privat di Google Drive sekolah.';
+    }
+
+    function compressImageToJpeg(file) {
+      return new Promise(function (resolve, reject) {
+        var reader = new FileReader();
+        reader.onerror = function () { reject(new Error('Gagal membaca file gambar.')); };
+        reader.onload = function () {
+          var img = new Image();
+          img.onerror = function () { reject(new Error('Format gambar tidak didukung browser.')); };
+          img.onload = function () {
+            var maxW = 500;
+            var w = img.width;
+            var h = img.height;
+            if (w > maxW) {
+              h = Math.round((h * maxW) / w);
+              w = maxW;
+            }
+            var canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            var ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            var dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+            var approxKb = Math.round((dataUrl.length * 3) / 4 / 1024);
+            resolve({ dataUrl: dataUrl, approxKb: approxKb });
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (photoInput) {
+      photoInput.addEventListener('change', async function () {
+        var file = photoInput.files && photoInput.files[0];
+        if (!file) return;
+        try {
+          if (photoHint) photoHint.textContent = 'Mengompres foto di browser...';
+          var compressed = await compressImageToJpeg(file);
+          pendingPhotoBase64 = compressed.dataUrl;
+          if (photoPreview) {
+            photoPreview.src = compressed.dataUrl;
+            photoPreview.hidden = false;
+          }
+          if (photoEmpty) photoEmpty.hidden = true;
+          if (photoHint) photoHint.textContent = 'Siap diunggah (~' + compressed.approxKb + ' KB, JPEG). Klik Simpan Data Siswa untuk menyimpan.';
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal memproses foto.', 'danger');
+          resetPhotoUi();
+        }
+      });
+    }
 
     function switchTab(tabName) {
       container.querySelectorAll('[data-sis-tab]').forEach(function (btn) {
@@ -206,6 +279,7 @@ window.SIM004_SISWA = (function () {
       if (modal) modal.hidden = true;
       if (form) form.reset();
       if (errBox) errBox.hidden = true;
+      resetPhotoUi();
       switchTab('biodata');
     }
 
@@ -220,6 +294,7 @@ window.SIM004_SISWA = (function () {
     function openAddModal() {
       if (!modal || !form) return;
       form.reset();
+      resetPhotoUi();
       errBox.hidden = true;
       titleEl.textContent = 'Tambah Data Siswa';
       form.elements.id.value = '';
@@ -233,6 +308,7 @@ window.SIM004_SISWA = (function () {
     async function openEditModal(id) {
       if (!modal || !form) return;
       form.reset();
+      resetPhotoUi();
       errBox.hidden = true;
       titleEl.textContent = 'Memuat Detail Siswa...';
       switchTab('biodata');
@@ -255,6 +331,23 @@ window.SIM004_SISWA = (function () {
         fillOrtu('ayah', ot.Ayah);
         fillOrtu('ibu', ot.Ibu);
         fillOrtu('wali', ot.Wali);
+
+        if (s.foto_file_id) {
+          if (photoEmpty) photoEmpty.textContent = 'Memuat foto...';
+          window.SIM004_API.post('bisd.siswa.getFoto', { id_siswa: s.id, foto_file_id: s.foto_file_id })
+            .then(function (fRes) {
+              if (fRes && fRes.hasPhoto && fRes.dataUrl && photoPreview) {
+                photoPreview.src = fRes.dataUrl;
+                photoPreview.hidden = false;
+                if (photoEmpty) photoEmpty.hidden = true;
+              } else if (photoEmpty) {
+                photoEmpty.textContent = 'Belum ada foto';
+              }
+            })
+            .catch(function () {
+              if (photoEmpty) photoEmpty.textContent = 'Gagal memuat foto';
+            });
+        }
       } catch (err) {
         errBox.textContent = err.message || 'Gagal memuat detail siswa.';
         errBox.hidden = false;
@@ -373,9 +466,17 @@ window.SIM004_SISWA = (function () {
         submitBtn.disabled = true;
         submitBtn.textContent = 'Menyimpan...';
         try {
-          await window.SIM004_API.post('bisd.siswa.save', payload);
+          var saveRes = await window.SIM004_API.post('bisd.siswa.save', payload);
+          if (pendingPhotoBase64 && saveRes && saveRes.id) {
+            submitBtn.textContent = 'Mengunggah Foto...';
+            await window.SIM004_API.post('bisd.siswa.uploadFoto', {
+              id_siswa: saveRes.id,
+              base64: pendingPhotoBase64,
+              mimeType: 'image/jpeg'
+            });
+          }
           closeModal();
-          UI.showToast('Data siswa dan orang tua berhasil disimpan.', 'ok');
+          UI.showToast('Data siswa' + (pendingPhotoBase64 ? ', foto,' : '') + ' dan orang tua berhasil disimpan.', 'ok');
           mount(container);
         } catch (err) {
           errBox.textContent = err.message || 'Gagal menyimpan data siswa.';
