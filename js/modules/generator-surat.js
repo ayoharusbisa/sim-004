@@ -22,6 +22,12 @@ window.SIM004_GENERATOR_SURAT = (function () {
     ppdb: [],
     suratMasuk: [],
     bankConfig: { nama_bank: 'Bank Sumut', nomor_rekening_bos: '' },
+    kopConfig: null,
+    aiFileName: '',
+    aiFileObj: null,
+    aiLoading: false,
+    aiMessage: '',
+    aiMessageType: '',
     selectedTemplateId: '',
     tanggalSurat: '',
     kodeKlasifikasi: '800',
@@ -224,6 +230,7 @@ window.SIM004_GENERATOR_SURAT = (function () {
       state.ppdb = (res && res.ppdb) || [];
       state.suratMasuk = (res && res.suratMasuk) || [];
       state.bankConfig = (res && res.bankConfig) || { nama_bank: 'Bank Sumut', nomor_rekening_bos: '' };
+      state.kopConfig = (res && res.kopConfig) || null;
       state.tanggalSurat = (res && res.today) || new Date().toISOString().slice(0, 10);
       if (!state.tglMulai) state.tglMulai = state.tanggalSurat;
 
@@ -306,6 +313,26 @@ window.SIM004_GENERATOR_SURAT = (function () {
     }
 
     html += '<form id="gen-form" class="stack-lg" novalidate>';
+
+    // Banner AI Baca Surat Undangan / Nota Dinas (PDF / Foto / Word .docx)
+    html += '<div class="ai-invite-banner">';
+    html += '<div class="ai-invite-inner">';
+    html += '  <div class="ai-invite-info">';
+    html += '    <span class="ai-invite-badge">Gemini 2.5 Flash Vision AI</span>';
+    html += '    <h3 class="ai-invite-title">Punya Surat Undangan / Nota Dinas?</h3>';
+    html += '    <p class="ai-invite-desc">Unggah PDF, foto kamera, atau Word (.docx). AI otomatis mengisi Dasar Surat, Nomor/Tanggal Rujukan, Tujuan, Perihal, Jadwal, dan menyarankan draf redaksi isi/jawaban surat.</p>';
+    html += '  </div>';
+    html += '  <div class="ai-invite-actions">';
+    html += '    <input type="file" id="gen-ai-file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,application/pdf,image/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>';
+    html += '    <button type="button" id="gen-ai-pick-btn" class="ai-invite-pick-btn"><span>' + UI.escapeHtml(state.aiFileName || 'Pilih File Undangan (PDF / Foto / Word)') + '</span></button>';
+    html += '    <button type="button" id="gen-ai-run-btn" class="ai-invite-run-btn"' + ((!state.aiFileObj || state.aiLoading) ? ' disabled' : '') + '>' + (state.aiLoading ? 'Membaca AI...' : 'Baca dengan AI') + '</button>';
+    html += '  </div>';
+    html += '</div>';
+    html += '<div id="gen-ai-loading" class="ai-invite-loading"' + (state.aiLoading ? '' : ' hidden') + '><span>Sedang menganalisis dokumen undangan dengan Gemini AI...</span></div>';
+    if (state.aiMessage) {
+      html += '<div id="gen-ai-feedback" class="ai-invite-feedback ' + (state.aiMessageType === 'error' ? 'is-error' : (state.aiMessageType === 'ok' ? 'is-ok' : '')) + '">' + UI.escapeHtml(state.aiMessage) + '</div>';
+    }
+    html += '</div>';
 
     // Bagian 1: Pilihan Template & Penomoran Terpadu
     html += '<section class="card stack-md">';
@@ -506,8 +533,11 @@ window.SIM004_GENERATOR_SURAT = (function () {
     html += '<option value="TTD_BASAH"' + (state.modeTtd === 'TTD_BASAH' ? ' selected' : '') + '>TTD Basah (Ruang Kosong 1 Blok Kepala Sekolah)</option>';
     html += '</select></div>';
     html += '<div id="gen-error" class="inline-alert inline-alert-danger" role="alert" hidden></div>';
-    html += '<div class="row-actions"><button id="gen-submit-btn" type="submit" class="btn btn-primary"' + (state.submitting ? ' disabled' : '') + '>' +
-      (state.submitting ? 'Menerbitkan & Membuat PDF...' : 'Terbitkan & Cetak PDF') + '</button></div>';
+    html += '<div class="row-actions">';
+    html += '<button id="gen-preview-btn" type="button" class="btn btn-primary"' + (state.submitting ? ' disabled' : '') + '>Terbitkan &amp; Pratinjau Cetak A4</button>';
+    html += '<button id="gen-submit-btn" type="submit" class="btn btn-secondary"' + (state.submitting ? ' disabled' : '') + '>' +
+      (state.submitting ? 'Menyimpan Arsip PDF...' : 'Simpan Arsip PDF ke Drive') + '</button>';
+    html += '</div>';
     html += '</section>';
 
     html += '</form>';
@@ -828,96 +858,245 @@ window.SIM004_GENERATOR_SURAT = (function () {
       });
     });
 
-    // Submit form -> Generate PDF
+    // Banner AI: Pilih & Baca Undangan (PDF / Foto / Word .docx)
+    var genAiFile = container.querySelector('#gen-ai-file');
+    var genAiPick = container.querySelector('#gen-ai-pick-btn');
+    var genAiRun = container.querySelector('#gen-ai-run-btn');
+    if (genAiPick && genAiFile) {
+      genAiPick.addEventListener('click', function () { genAiFile.click(); });
+      genAiFile.addEventListener('change', function () {
+        var f = genAiFile.files && genAiFile.files[0];
+        if (!f) return;
+        state.aiFileObj = f;
+        state.aiFileName = f.name;
+        state.aiMessage = 'File "' + f.name + '" siap dibaca. Klik "Baca dengan AI".';
+        state.aiMessageType = '';
+        render(container);
+      });
+    }
+    if (genAiRun) {
+      genAiRun.addEventListener('click', async function () {
+        if (!state.aiFileObj) return;
+        state.aiLoading = true;
+        state.aiMessage = '';
+        render(container);
+        try {
+          var prepared = await UI.prepareInvitationFileForAi(state.aiFileObj);
+          var payloadAi = { targetModul: 'SURAT_KELUAR' };
+          if (prepared.kind === 'docx') {
+            payloadAi.textContent = prepared.textContent;
+          } else {
+            payloadAi.fileBase64 = prepared.fileBase64;
+            payloadAi.mimeType = prepared.mimeType;
+          }
+          var resAi = await window.SIM004_API.post('persuratan.ai.ekstrakUndangan', payloadAi);
+          if (!resAi || !resAi.aiConfigured) {
+            throw new Error((resAi && resAi.message) || 'GEMINI_API_KEY belum diatur di Pengaturan Sekolah.');
+          }
+          var d = resAi.data || {};
+          if (d.dasar_surat) {
+            state.dasar = d.dasar_surat;
+          } else if (d.nomor_surat_undangan) {
+            state.dasar = 'Surat ' + (d.pengirim || 'Undangan') + ' Nomor ' + d.nomor_surat_undangan + (d.tanggal_surat_undangan ? (' tanggal ' + formatIndoDate(d.tanggal_surat_undangan)) : '') + (d.perihal ? (' perihal ' + d.perihal) : '');
+          }
+          if (d.tujuan_surat) state.tujuan = d.tujuan_surat;
+          if (d.perihal) state.perihal = d.perihal;
+          if (d.tanggal_berangkat) state.tglMulai = d.tanggal_berangkat;
+          if (d.tanggal_kembali) state.tglSelesai = d.tanggal_kembali;
+          if (d.waktu) state.waktu = d.waktu;
+          if (d.tempat) state.tempat = d.tempat;
+          if (d.maksud_perjalanan) {
+            state.kegiatan = d.maksud_perjalanan;
+            state.acara = d.maksud_perjalanan;
+          }
+          if (d.draf_isi_surat) state.isiSurat = d.draf_isi_surat;
+
+          state.aiMessage = 'Analisis selesai (' + (resAi.model || 'Gemini') + '). Dasar, Tujuan, Perihal, Jadwal & saran draf isi surat telah diisi otomatis.';
+          state.aiMessageType = 'ok';
+          UI.showToast('Undangan berhasil dibaca dengan AI.', 'ok');
+        } catch (err) {
+          state.aiMessage = err.message || 'Gagal membaca file undangan dengan AI.';
+          state.aiMessageType = 'error';
+          UI.showToast(state.aiMessage, 'danger');
+        } finally {
+          state.aiLoading = false;
+          render(container);
+        }
+      });
+    }
+
+    function buildPayloadAndValidate(errBox) {
+      var tpl = getSelectedTemplate();
+      if (!tpl) return null;
+
+      var customFields = {};
+      container.querySelectorAll('[data-gf]').forEach(function (el) {
+        customFields[el.getAttribute('data-gf')] = el.value.trim();
+      });
+
+      var hariTanggalFormatted = formatRangeHariTanggal(state.tglMulai, state.tglSelesai);
+      if (tpl.sumber_data === 'MULTI_GTK' || tpl.sumber_data === 'DINAS') {
+        customFields.HARI_TANGGAL = hariTanggalFormatted;
+        customFields.WAKTU = state.waktu;
+        customFields.TEMPAT = state.tempat;
+        customFields.ACARA = state.acara;
+        customFields.KEGIATAN = state.kegiatan;
+      }
+      if (tpl.sumber_data === 'DINAS') {
+        customFields.ISI_SURAT = state.isiSurat;
+      }
+
+      var payload = {
+        id_template: tpl.id,
+        tanggal_surat: container.querySelector('#gen-tgl').value,
+        kode_klasifikasi: container.querySelector('#gen-kode').value.trim(),
+        manual_nomor_lengkap: container.querySelector('#gen-nomor').value.trim(),
+        perihal: (container.querySelector('#gen-perihal') ? container.querySelector('#gen-perihal').value.trim() : state.perihal),
+        tujuan: (container.querySelector('#gen-tujuan') ? container.querySelector('#gen-tujuan').value.trim() : state.tujuan),
+        alamat_tujuan: (container.querySelector('#gen-alamat-tujuan') ? container.querySelector('#gen-alamat-tujuan').value.trim() : state.alamatTujuan),
+        sifat: (container.querySelector('#gen-sifat') ? container.querySelector('#gen-sifat').value : state.sifat),
+        lampiran: (container.querySelector('#gen-lampiran') ? container.querySelector('#gen-lampiran').value.trim() : state.lampiran),
+        dasar: state.dasar,
+        isi_surat: state.isiSurat,
+        mode_ttd: container.querySelector('#gen-mode-ttd').value,
+        fields: customFields
+      };
+
+      var previewCtx = {
+        tpl: tpl,
+        nomorSurat: payload.manual_nomor_lengkap,
+        tanggalSurat: payload.tanggal_surat,
+        perihal: payload.perihal,
+        tujuan: payload.tujuan,
+        alamatTujuan: payload.alamat_tujuan,
+        sifat: payload.sifat,
+        lampiran: payload.lampiran,
+        dasar: payload.dasar,
+        isiSurat: payload.isi_surat,
+        modeTtd: payload.mode_ttd,
+        fields: customFields,
+        kopConfig: state.kopConfig
+      };
+
+      if (isSkTemplate(tpl)) {
+        payload.tentang = state.skTentang || payload.perihal;
+        payload.menimbang = state.skMenimbang;
+        payload.mengingat = state.skMengingat;
+        payload.memperhatikan = state.dasar;
+        payload.diktum_kesatu = state.skDiktum1;
+        payload.diktum_kedua = state.skDiktum2;
+        payload.diktum_ketiga = state.skDiktum3;
+        payload.diktum_keempat = state.skDiktum4;
+        if (tpl.sumber_data === 'MULTI_GTK_SK') {
+          payload.lampiranRows = state.skGtkRows.filter(function (r) { return r.checked; });
+        } else if (tpl.sumber_data === 'MULTI_SPMB_SK') {
+          payload.lampiranRows = state.skSpmbRows.filter(function (r) { return r.checked; });
+        } else {
+          payload.lampiran_judul = state.skCustomTitle;
+          payload.lampiranHeaders = state.skCustomHeaders;
+          payload.lampiranRows = state.skCustomRows
+            .filter(function (r) { return r.checked; })
+            .map(function (r) { return r.cells; });
+        }
+        previewCtx.skData = {
+          tentang: payload.tentang,
+          menimbang: payload.menimbang,
+          mengingat: payload.mengingat,
+          diktum1: payload.diktum_kesatu,
+          diktum2: payload.diktum_kedua,
+          diktum3: payload.diktum_ketiga,
+          diktum4: payload.diktum_keempat,
+          lampiranTitle: payload.lampiran_judul,
+          lampiranHeaders: payload.lampiranHeaders,
+          lampiranRows: payload.lampiranRows
+        };
+      } else if (tpl.sumber_data === 'GTK') {
+        payload.id_gtk = container.querySelector('#gen-gtk-id').value;
+        if (!payload.id_gtk) { errBox.textContent = 'Pilih GTK terlebih dahulu.'; errBox.hidden = false; return null; }
+        previewCtx.selectedGtk = state.gtk.find(function (g) { return g.id === payload.id_gtk; }) || null;
+      } else if (tpl.sumber_data === 'SISWA') {
+        payload.id_siswa = container.querySelector('#gen-siswa-id').value;
+        if (!payload.id_siswa) { errBox.textContent = 'Pilih Siswa terlebih dahulu.'; errBox.hidden = false; return null; }
+        var st = state.siswa.find(function (s) { return s.id === payload.id_siswa; }) || null;
+        previewCtx.selectedSiswa = st;
+        if (st) {
+          var kObj = state.kelas.find(function (k) { return k.id === st.id_kelas_aktif; });
+          previewCtx.selectedSiswaKelas = kObj ? kObj.nama_kelas : '-';
+        }
+      } else if (tpl.sumber_data === 'MULTI_GTK') {
+        payload.gtkIds = Object.keys(state.selectedGtkIds).filter(function (k) { return state.selectedGtkIds[k]; });
+        if (payload.gtkIds.length === 0) { errBox.textContent = 'Pilih minimal 1 GTK yang ditugaskan.'; errBox.hidden = false; return null; }
+        previewCtx.selectedGtkList = payload.gtkIds.map(function (id) { return state.gtk.find(function (g) { return g.id === id; }); }).filter(Boolean);
+      } else if (tpl.sumber_data === 'MULTI_PIKET') {
+        payload.piketRows = state.piketRows.filter(function (r) { return r.hari_peran || r.nama_petugas; });
+        if (payload.piketRows.length === 0) { errBox.textContent = 'Isi minimal 1 baris petugas / piket.'; errBox.hidden = false; return null; }
+        previewCtx.piketRows = payload.piketRows;
+      } else if (tpl.sumber_data === 'BANK') {
+        payload.nama_bank = container.querySelector('#gen-bank').value.trim();
+        payload.nomor_rekening_bos = container.querySelector('#gen-norek').value.trim();
+        previewCtx.namaBank = payload.nama_bank;
+        previewCtx.nomorRekeningBos = payload.nomor_rekening_bos;
+      }
+
+      errBox.hidden = true;
+      return { payload: payload, previewCtx: previewCtx };
+    }
+
+    // Tombol UTAMA: Terbitkan & Pratinjau Cetak A4 (registrasi nomor + tab Pratinjau A4 Mode Edit)
+    var previewBtn = container.querySelector('#gen-preview-btn');
+    if (previewBtn) {
+      previewBtn.addEventListener('click', async function () {
+        var errBox = container.querySelector('#gen-error');
+        var built = buildPayloadAndValidate(errBox);
+        if (!built) return;
+        if (!window.SIM004_PRINT_PREVIEW) {
+          UI.showToast('Modul Pratinjau A4 belum dimuat. Muat ulang halaman.', 'danger');
+          return;
+        }
+        var targetWin = window.SIM004_PRINT_PREVIEW.showLoadingWindow('Menyiapkan Pratinjau A4...');
+        state.submitting = true;
+        previewBtn.disabled = true;
+        previewBtn.textContent = 'Meregistrasi & Membuka...';
+        try {
+          var reg = await window.SIM004_API.post('persuratan.sk.registerAndPreparePrint', built.payload);
+          built.previewCtx.nomorSurat = reg.nomor_surat_lengkap;
+          built.previewCtx.modeTtd = reg.mode_ttd;
+          built.previewCtx.kopConfig = reg.kopConfig || state.kopConfig;
+          built.previewCtx.targetWin = targetWin;
+          if (reg.kopConfig) state.kopConfig = reg.kopConfig;
+
+          window.SIM004_PRINT_PREVIEW.openSuratKeluarPreview(built.previewCtx);
+          UI.showToast('Nomor ' + reg.nomor_surat_lengkap + ' tercatat. Tab Pratinjau A4 siap dicetak.', 'ok');
+          await refreshNumberPreview(container);
+        } catch (err) {
+          if (targetWin) { try { targetWin.close(); } catch (e) {} }
+          UI.showToast(err.message || 'Gagal membuka Pratinjau A4.', 'danger');
+        } finally {
+          state.submitting = false;
+          render(container);
+        }
+      });
+    }
+
+    // Tombol SEKUNDER: Simpan Arsip PDF ke Drive
     var form = container.querySelector('#gen-form');
     if (form) {
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
         var errBox = container.querySelector('#gen-error');
-        var tpl = getSelectedTemplate();
-        if (!tpl) return;
+        var built = buildPayloadAndValidate(errBox);
+        if (!built) return;
 
-        var customFields = {};
-        container.querySelectorAll('[data-gf]').forEach(function (el) {
-          customFields[el.getAttribute('data-gf')] = el.value.trim();
-        });
-
-        var hariTanggalFormatted = formatRangeHariTanggal(state.tglMulai, state.tglSelesai);
-        if (tpl.sumber_data === 'MULTI_GTK' || tpl.sumber_data === 'DINAS') {
-          customFields.HARI_TANGGAL = hariTanggalFormatted;
-          customFields.WAKTU = state.waktu;
-          customFields.TEMPAT = state.tempat;
-          customFields.ACARA = state.acara;
-          customFields.KEGIATAN = state.kegiatan;
-        }
-        if (tpl.sumber_data === 'DINAS') {
-          customFields.ISI_SURAT = state.isiSurat;
-        }
-
-        var payload = {
-          id_template: tpl.id,
-          tanggal_surat: container.querySelector('#gen-tgl').value,
-          kode_klasifikasi: container.querySelector('#gen-kode').value.trim(),
-          manual_nomor_lengkap: container.querySelector('#gen-nomor').value.trim(),
-          perihal: (container.querySelector('#gen-perihal') ? container.querySelector('#gen-perihal').value.trim() : state.perihal),
-          tujuan: (container.querySelector('#gen-tujuan') ? container.querySelector('#gen-tujuan').value.trim() : state.tujuan),
-          alamat_tujuan: (container.querySelector('#gen-alamat-tujuan') ? container.querySelector('#gen-alamat-tujuan').value.trim() : state.alamatTujuan),
-          sifat: (container.querySelector('#gen-sifat') ? container.querySelector('#gen-sifat').value : state.sifat),
-          lampiran: (container.querySelector('#gen-lampiran') ? container.querySelector('#gen-lampiran').value.trim() : state.lampiran),
-          dasar: state.dasar,
-          isi_surat: state.isiSurat,
-          mode_ttd: container.querySelector('#gen-mode-ttd').value,
-          fields: customFields
-        };
-
-        if (isSkTemplate(tpl)) {
-          payload.tentang = state.skTentang || payload.perihal;
-          payload.menimbang = state.skMenimbang;
-          payload.mengingat = state.skMengingat;
-          payload.memperhatikan = state.dasar;
-          payload.diktum_kesatu = state.skDiktum1;
-          payload.diktum_kedua = state.skDiktum2;
-          payload.diktum_ketiga = state.skDiktum3;
-          payload.diktum_keempat = state.skDiktum4;
-          if (tpl.sumber_data === 'MULTI_GTK_SK') {
-            payload.lampiranRows = state.skGtkRows.filter(function (r) { return r.checked; });
-          } else if (tpl.sumber_data === 'MULTI_SPMB_SK') {
-            payload.lampiranRows = state.skSpmbRows.filter(function (r) { return r.checked; });
-          } else {
-            payload.lampiran_judul = state.skCustomTitle;
-            payload.lampiranHeaders = state.skCustomHeaders;
-            payload.lampiranRows = state.skCustomRows
-              .filter(function (r) { return r.checked; })
-              .map(function (r) { return r.cells; });
-          }
-        } else if (tpl.sumber_data === 'GTK') {
-          payload.id_gtk = container.querySelector('#gen-gtk-id').value;
-          if (!payload.id_gtk) { errBox.textContent = 'Pilih GTK terlebih dahulu.'; errBox.hidden = false; return; }
-        } else if (tpl.sumber_data === 'SISWA') {
-          payload.id_siswa = container.querySelector('#gen-siswa-id').value;
-          if (!payload.id_siswa) { errBox.textContent = 'Pilih Siswa terlebih dahulu.'; errBox.hidden = false; return; }
-        } else if (tpl.sumber_data === 'MULTI_GTK') {
-          payload.gtkIds = Object.keys(state.selectedGtkIds).filter(function (k) { return state.selectedGtkIds[k]; });
-          if (payload.gtkIds.length === 0) { errBox.textContent = 'Pilih minimal 1 GTK yang ditugaskan.'; errBox.hidden = false; return; }
-        } else if (tpl.sumber_data === 'MULTI_PIKET') {
-          payload.piketRows = state.piketRows.filter(function (r) { return r.hari_peran || r.nama_petugas; });
-          if (payload.piketRows.length === 0) { errBox.textContent = 'Isi minimal 1 baris petugas / piket.'; errBox.hidden = false; return; }
-        } else if (tpl.sumber_data === 'BANK') {
-          payload.nama_bank = container.querySelector('#gen-bank').value.trim();
-          payload.nomor_rekening_bos = container.querySelector('#gen-norek').value.trim();
-        }
-
-        errBox.hidden = true;
         state.submitting = true;
         render(container);
 
         try {
-          var res = await window.SIM004_API.post('persuratan.sk.generatePdf', payload);
+          var res = await window.SIM004_API.post('persuratan.sk.generatePdf', built.payload);
           state.lastResult = res;
-          UI.showToast('Surat ' + res.nomor_surat_lengkap + ' berhasil diterbitkan.', 'ok');
+          UI.showToast('Arsip PDF ' + res.nomor_surat_lengkap + ' berhasil disimpan ke Drive.', 'ok');
           await refreshNumberPreview(container);
         } catch (err) {
-          UI.showToast(err.message || 'Gagal menerbitkan surat keluar.', 'danger');
+          UI.showToast(err.message || 'Gagal menyimpan arsip PDF surat keluar.', 'danger');
         } finally {
           state.submitting = false;
           render(container);

@@ -49,9 +49,10 @@ window.SIM004_SETTINGS = (function () {
     var offsetX = Number(cfg.ttd_offset_x || 0);
     var offsetY = Number(cfg.ttd_offset_y || 0);
     var kopBaris1 = cfg.kop_baris_1 || 'PEMERINTAH KABUPATEN HUMBANG HASUNDUTAN';
-    var kopBaris2 = cfg.kop_baris_2 || 'UPT SMP NEGERI 004 SILAGALAGA';
-    var kopAlamat = cfg.kop_alamat || 'Jalan Gereja, Desa Silagalaga, Kec. Doloksanggul, Humbang Hasundutan, Sumatera Utara, 22457';
-    var kopPosEl = cfg.kop_pos_el || 'Pos el: smpnegerisilagalaga@gmail.com';
+    var kopBaris2 = cfg.kop_baris_2 || 'DINAS PENDIDIKAN';
+    var kopBaris3 = cfg.kop_baris_3 || 'UPT SMP NEGERI 004 SILAGALAGA';
+    var kopAlamat = cfg.kop_alamat || 'Silagalaga, Kec. Doloksanggul, Kab. Humbang Hasundutan, Sumatera Utara 22457';
+    var kopEmail = cfg.kop_email || cfg.kop_pos_el || 'Email: smpnegerisilagalaga@gmail.com';
     var kopLogoPreview = (res && res.kopLogoPreview) || '';
     var kopGambarJadiPreview = (res && res.kopGambarJadiPreview) || '';
 
@@ -103,19 +104,23 @@ window.SIM004_SETTINGS = (function () {
     html += '</div>';
 
     html += '<div class="form-grid-2">';
-    html += fieldInput('cfg-kop-b1', 'kop_baris_1', 'Baris 1 Kop (Bold Kapital 13–14pt)', kopBaris1);
-    html += fieldInput('cfg-kop-b2', 'kop_baris_2', 'Baris 2 Kop (Bold Kapital 15–16pt)', kopBaris2);
+    html += fieldInput('cfg-kop-b1', 'kop_baris_1', 'Baris 1 Kop (Pemda, Bold 12pt)', kopBaris1);
+    html += fieldInput('cfg-kop-b2', 'kop_baris_2', 'Baris 2 Kop (Dinas, Bold 13pt)', kopBaris2);
     html += '</div>';
-    html += fieldInput('cfg-kop-alamat', 'kop_alamat', 'Alamat Kop (Reguler 9–10pt)', kopAlamat);
-    html += fieldInput('cfg-kop-posel', 'kop_pos_el', 'Pos el / Kontak Kop (Reguler 9–10pt)', kopPosEl);
+    html += fieldInput('cfg-kop-b3', 'kop_baris_3', 'Baris 3 Kop (Nama Sekolah, Bold 14pt)', kopBaris3);
+    html += '<div class="form-grid-2">';
+    html += fieldInput('cfg-kop-alamat', 'kop_alamat', 'Alamat Kop (Reguler 9pt)', kopAlamat);
+    html += fieldInput('cfg-kop-email', 'kop_email', 'Email Kop (Reguler 9pt)', kopEmail);
+    html += '</div>';
 
     html += '<div class="stack-sm">';
-    html += '<span class="field-hint">Pratinjau Kop Surat Resmi</span>';
+    html += '<span class="field-hint">Pratinjau Kop Surat Resmi (Presisi 5 Baris SI-SPPD Digital)</span>';
     html += '<div class="kop-preview-card">';
     html += '<div id="kop-preview-full-wrap"' + (kopGambarJadiPreview ? '' : ' hidden') + '>';
     html += '<img id="kop-preview-full-img" src="' + UI.escapeHtml(kopGambarJadiPreview) + '" alt="Pratinjau Gambar Kop Jadi" style="width:100%;height:auto;display:block;">';
     html += '</div>';
-    html += '<div id="kop-preview-table-wrap" class="kop-preview-grid"' + (kopGambarJadiPreview ? ' hidden' : '') + '>';
+    html += '<div id="kop-preview-table-wrap"' + (kopGambarJadiPreview ? ' hidden' : '') + '>';
+    html += '<div class="kop-preview-grid">';
     html += '<div>';
     if (kopLogoPreview) {
       html += '<img id="kop-preview-logo-img" class="kop-preview-logo" src="' + UI.escapeHtml(kopLogoPreview) + '" alt="Logo Pemkab">';
@@ -128,9 +133,12 @@ window.SIM004_SETTINGS = (function () {
     html += '<div class="kop-preview-text">';
     html += '<div id="kop-prev-b1" class="kop-preview-b1">' + UI.escapeHtml(kopBaris1) + '</div>';
     html += '<div id="kop-prev-b2" class="kop-preview-b2">' + UI.escapeHtml(kopBaris2) + '</div>';
+    html += '<div id="kop-prev-b3" class="kop-preview-b3">' + UI.escapeHtml(kopBaris3) + '</div>';
     html += '<div id="kop-prev-alamat" class="kop-preview-meta">' + UI.escapeHtml(kopAlamat) + '</div>';
-    html += '<div id="kop-prev-posel" class="kop-preview-meta">' + UI.escapeHtml(kopPosEl) + '</div>';
-    html += '</div></div></div></div>';
+    html += '<div id="kop-prev-email" class="kop-preview-meta">' + UI.escapeHtml(kopEmail) + '</div>';
+    html += '</div></div>';
+    html += '<div class="kop-preview-garis"></div>';
+    html += '</div></div></div>';
     html += '</section>';
 
     // Data Bank & Bendahara (Keuangan / Surat Bank)
@@ -356,12 +364,13 @@ window.SIM004_SETTINGS = (function () {
     });
     updatePreviewTransform(container);
 
-    // Live pratinjau teks Kop Surat Resmi
+    // Live pratinjau teks Kop Surat Resmi (5 baris)
     [
       ['#cfg-kop-b1', '#kop-prev-b1'],
       ['#cfg-kop-b2', '#kop-prev-b2'],
+      ['#cfg-kop-b3', '#kop-prev-b3'],
       ['#cfg-kop-alamat', '#kop-prev-alamat'],
-      ['#cfg-kop-posel', '#kop-prev-posel']
+      ['#cfg-kop-email', '#kop-prev-email']
     ].forEach(function (pair) {
       var inp = container.querySelector(pair[0]);
       var tgt = container.querySelector(pair[1]);

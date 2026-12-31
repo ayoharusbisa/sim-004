@@ -17,7 +17,8 @@ window.SIM004_SPPD = (function () {
     filterBulan: '',
     search: '',
     lastPdf: null,
-    formPelaksana: []
+    formPelaksana: [],
+    aiFile: null
   };
 
   var BULAN_LIST = [
@@ -105,293 +106,20 @@ window.SIM004_SPPD = (function () {
   }
 
   /* ==========================================================================
-   * CETAK LANGSUNG HTML/CSS PRESISI A4 (CANGKOK PrintBerangkat.html)
+   * PRATINJAU A4 + MODE EDIT (VIA MODUL TERPUSAT print-preview.js)
    * ======================================================================== */
 
-  function buildKopHtml(kop) {
-    if (kop.kop_gambar_jadi_preview) {
-      return '<div style="margin-bottom:8px;text-align:center;"><img src="' + esc(kop.kop_gambar_jadi_preview) + '" alt="Kop Surat" style="width:100%;max-height:115px;object-fit:contain;display:block;"></div>';
-    }
-    var logoHtml = kop.kop_logo_preview
-      ? '<img class="kop-logo" src="' + esc(kop.kop_logo_preview) + '" alt="Logo Pemkab">'
-      : '';
-    return (
-      '<div class="kop-container">' +
-      logoHtml +
-      '<div class="kop-teks">' +
-      '<p class="kop-b1">' + esc(kop.kop_baris_1 || 'PEMERINTAH KABUPATEN HUMBANG HASUNDUTAN') + '</p>' +
-      '<p class="kop-b2">' + esc(kop.kop_baris_2 || 'UPT SMP NEGERI 004 SILAGALAGA') + '</p>' +
-      '<p class="kop-alamat">' + esc(kop.kop_alamat || 'Jalan Gereja, Desa Silagalaga, Kec. Doloksanggul, Humbang Hasundutan, Sumatera Utara, 22457') + '</p>' +
-      '<p class="kop-alamat">' + esc(kop.kop_pos_el || 'Pos el: smpnegerisilagalaga@gmail.com') + '</p>' +
-      '</div></div>' +
-      '<div class="kop-garis"></div>'
-    );
-  }
-
-  function buildTtdHtml(kop, modeTtd, labelTempat, jabatanTtd, tglIndo) {
-    var imgOverlay = '';
-    if (modeTtd === 'TTD_DIGITAL' && kop.ttd_preview) {
-      var wPt = Math.round((Number(kop.ttd_lebar_px || 160)) * 0.75);
-      var offX = Number(kop.ttd_offset_x || 0);
-      var offY = Number(kop.ttd_offset_y || 0);
-      imgOverlay = '<img class="ttd-overlay" src="' + esc(kop.ttd_preview) + '" alt="TTD Digital" style="width:' + wPt + 'pt;left:' + offX + 'mm;top:' + offY + 'mm;">';
-    }
-    return (
-      '<div class="ttd-wrapper"><div class="ttd-box">' +
-      '<table class="kv-mini">' +
-      '<tr><td class="kv-m-lbl">' + esc(labelTempat) + '</td><td class="kv-m-col">:</td><td>Silagalaga</td></tr>' +
-      '<tr><td class="kv-m-lbl">Pada tanggal</td><td class="kv-m-col">:</td><td>' + esc(tglIndo) + '</td></tr>' +
-      '</table>' +
-      '<p class="ttd-jab">' + esc(jabatanTtd) + '</p>' +
-      '<div class="ttd-space">' + imgOverlay + '</div>' +
-      '<p class="ttd-nama">' + esc(kop.nama_kepsek || 'Kepala Sekolah') + '</p>' +
-      '<p class="ttd-nip">NIP. ' + esc(kop.nip_kepsek || '-') + '</p>' +
-      '</div></div>'
-    );
-  }
-
   function openDirectPrintWindow(rec) {
-    var kop = state.kopConfig || {
-      nama_sekolah: 'UPT SMP Negeri 004 Silagalaga',
-      kop_baris_1: 'PEMERINTAH KABUPATEN HUMBANG HASUNDUTAN',
-      kop_baris_2: 'UPT SMP NEGERI 004 SILAGALAGA',
-      kop_alamat: 'Jalan Gereja, Desa Silagalaga, Kec. Doloksanggul, Humbang Hasundutan, Sumatera Utara, 22457',
-      kop_pos_el: 'Pos el: smpnegerisilagalaga@gmail.com',
-      nama_kepsek: 'Kepala Sekolah',
-      nip_kepsek: '-',
-      ttd_lebar_px: 160,
-      ttd_offset_x: 0,
-      ttd_offset_y: 0
-    };
-
+    if (!window.SIM004_PRINT_PREVIEW || typeof window.SIM004_PRINT_PREVIEW.openSppdPreview !== 'function') {
+      UI.showToast('Modul Pratinjau A4 belum dimuat. Muat ulang halaman.', 'danger');
+      return;
+    }
     var pelaksana = Array.isArray(rec.pelaksana) ? rec.pelaksana : parsePelaksanaJson(rec.daftar_pelaksana_json);
     if (pelaksana.length === 0) {
       UI.showToast('Tambahkan minimal 1 pelaksana untuk mencetak SPPD.', 'warn');
       return;
     }
-
-    var tglSuratIndo = formatTglIndo(rec.tanggal_surat || state.today);
-    var tglBerangkatIndo = formatTglIndo(rec.tanggal_berangkat || rec.tanggal_surat || state.today);
-    var tglKembaliIndo = formatTglIndo(rec.tanggal_kembali || rec.tanggal_berangkat || state.today);
-    var lamaStr = formatLamaHari(rec.lama_hari || calcDays(rec.tanggal_berangkat, rec.tanggal_kembali));
-    var tahun = String(rec.tahun || (rec.tanggal_surat || state.today || '2026').slice(0, 4));
-    var modeTtd = rec.mode_ttd === 'TTD_BASAH' ? 'TTD_BASAH' : 'TTD_DIGITAL';
-    var tempatBerangkat = rec.tempat_berangkat || 'Silagalaga';
-    var kodeKlas = rec.kode_klasifikasi || (String(rec.nomor_spt || '').split('/')[0]) || '094';
-    var romawi = (String(rec.nomor_spt || '').split('/')[3]) || 'I';
-    var dasarText = rec.dasar_hukum
-      ? rec.dasar_hukum
-      : ('Program Kerja dan Anggaran Belanja Operasional Satuan Pendidikan (BOSP) ' + (kop.nama_sekolah || 'UPT SMP Negeri 004 Silagalaga') + ' Tahun Anggaran ' + tahun + ' serta kebutuhan koordinasi dan konsultasi kedinasan.');
-
-    var kopHtml = buildKopHtml(kop);
-    var totalPages = 1 + (pelaksana.length * 2);
-
-    // HALAMAN 1: SPT
-    var kepadaHtml = '';
-    if (pelaksana.length <= 2) {
-      pelaksana.forEach(function (pl, idx) {
-        kepadaHtml += '<table class="kv-sub" style="margin-bottom:6px;">' +
-          '<tr><td style="width:20px;">' + (idx + 1) + '.</td><td style="width:108px;">Nama</td><td style="width:10px;">:</td><td><strong>' + esc(pl.nama_lengkap) + '</strong></td></tr>' +
-          '<tr><td></td><td>NIP</td><td>:</td><td class="nowrap">' + esc(pl.nip || '-') + '</td></tr>' +
-          '<tr><td></td><td>Pangkat / Gol.</td><td>:</td><td>' + esc(sanitizePangkat(pl.pangkat_golongan, pl.status_kepegawaian)) + '</td></tr>' +
-          '<tr><td></td><td>Jabatan</td><td>:</td><td>' + esc(pl.jabatan || '-') + '</td></tr>' +
-          '</table>';
-      });
-    } else {
-      kepadaHtml += '<table class="table-data"><thead><tr><th style="width:28px;">No</th><th>Nama Lengkap</th><th style="width:130px;">NIP</th><th>Pangkat / Gol</th><th>Jabatan</th></tr></thead><tbody>';
-      pelaksana.forEach(function (pl, idx) {
-        kepadaHtml += '<tr><td style="text-align:center;">' + (idx + 1) + '</td><td>' + esc(pl.nama_lengkap) + '</td><td class="nowrap">' + esc(pl.nip || '-') + '</td><td>' + esc(sanitizePangkat(pl.pangkat_golongan, pl.status_kepegawaian)) + '</td><td>' + esc(pl.jabatan || '-') + '</td></tr>';
-      });
-      kepadaHtml += '</tbody></table>';
-    }
-
-    var pagesHtml = '';
-    pagesHtml +=
-      '<div class="page page-break">' +
-      kopHtml +
-      '<div class="judul-surat">' +
-      '<p class="judul-teks">SURAT PERINTAH TUGAS</p>' +
-      '<p class="judul-nomor">Nomor: ' + esc(rec.nomor_spt || '(Draf)') + '</p>' +
-      '</div>' +
-      '<table class="kv-main">' +
-      '<tr><td class="kv-lbl"><strong>Dasar</strong></td><td class="kv-col">:</td><td style="text-align:justify;">' + esc(dasarText) + '</td></tr>' +
-      '</table>' +
-      '<div class="memerintahkan">MEMERINTAHKAN:</div>' +
-      '<table class="kv-main">' +
-      '<tr><td class="kv-lbl"><strong>Kepada</strong></td><td class="kv-col">:</td><td>' + kepadaHtml + '</td></tr>' +
-      '</table>' +
-      '<table class="kv-main" style="margin-top:8px;">' +
-      '<tr><td class="kv-lbl"><strong>Untuk</strong></td><td class="kv-col">:</td><td>' +
-      '<table class="kv-sub">' +
-      '<tr><td style="width:18px;">1.</td><td style="text-align:justify;">' + esc(rec.maksud_perjalanan) + '.</td></tr>' +
-      '<tr><td>2.</td><td>Tempat Tujuan: <strong>' + esc(rec.tempat_tujuan) + '</strong>.</td></tr>' +
-      '<tr><td>3.</td><td>Lamanya perjalanan dinas selama <strong>' + esc(lamaStr) + '</strong>, terhitung mulai tanggal <strong>' + esc(tglBerangkatIndo) + '</strong> s.d. <strong>' + esc(tglKembaliIndo) + '</strong>.</td></tr>' +
-      '<tr><td>4.</td><td style="text-align:justify;">Melaporkan hasil pelaksanaan tugas kepada Pejabat yang menugaskan setelah selesai melaksanakan perjalanan dinas.</td></tr>' +
-      '</table></td></tr>' +
-      '</table>' +
-      '<p style="text-align:justify;margin:14px 0 0;font-size:11pt;">Demikian Surat Perintah Tugas ini diberikan kepada yang bersangkutan untuk dilaksanakan dengan penuh rasa tanggung jawab.</p>' +
-      buildTtdHtml(kop, modeTtd, 'Ditetapkan di', 'Kepala Sekolah,', tglSuratIndo) +
-      '</div>';
-
-    // HALAMAN PER PELAKSANA: SPD DEPAN + SPD BELAKANG (I s.d. VII)
-    pelaksana.forEach(function (person, idx) {
-      var noSpd = person.nomor_spd || (kodeKlas + '/' + String(idx + 1).padStart(3, '0') + '-SPD/SMPN.004-SL/' + romawi + '/' + tahun);
-      var pengikut = pelaksana.filter(function (_, k) { return k !== idx; });
-      var pengikutNamaHtml = pengikut.length > 0
-        ? pengikut.map(function (pg, gi) { return (gi + 1) + '. ' + esc(pg.nama_lengkap); }).join('<br>')
-        : '-';
-      var pengikutKetHtml = pengikut.length > 0
-        ? pengikut.map(function (pg) { return esc(pg.jabatan || 'Guru / Staf'); }).join('<br>')
-        : '-';
-      var isLast = idx === pelaksana.length - 1;
-
-      // SPD Depan
-      pagesHtml +=
-        '<div class="page page-break">' +
-        kopHtml +
-        '<div class="meta-right"><table>' +
-        '<tr><td style="width:74px;">Lembar Ke</td><td style="width:10px;">:</td><td>1 (Satu)</td></tr>' +
-        '<tr><td>Kode No.</td><td>:</td><td>' + esc(kodeKlas) + '</td></tr>' +
-        '<tr><td>Nomor</td><td>:</td><td class="nowrap">' + esc(noSpd) + '</td></tr>' +
-        '</table></div>' +
-        '<div class="judul-surat" style="margin-bottom:8px;"><p class="judul-teks">SURAT PERJALANAN DINAS (SPD)</p></div>' +
-        '<table class="table-spd">' +
-        '<tr><td class="c-no">1.</td><td style="width:240px;">Pejabat Pembuat Komitmen / KPA</td><td colspan="2">' + esc(kop.nama_kepsek) + '</td></tr>' +
-        '<tr><td class="c-no">2.</td><td>Nama / NIP Pegawai yang diperintahkan</td><td colspan="2">' + esc(person.nama_lengkap) + '<br><span class="nowrap">NIP. ' + esc(person.nip || '-') + '</span></td></tr>' +
-        '<tr><td class="c-no">3.</td><td>a. Pangkat dan Golongan ruang gaji<br>b. Jabatan / Instansi<br>c. Tingkat Biaya Perjalanan Dinas</td><td colspan="2">a. ' + esc(sanitizePangkat(person.pangkat_golongan, person.status_kepegawaian)) + '<br>b. ' + esc(person.jabatan || '-') + ' / ' + esc(kop.nama_sekolah) + '<br>c. Tingkat C (Kabupaten / Kota)</td></tr>' +
-        '<tr><td class="c-no">4.</td><td>Maksud Perjalanan Dinas</td><td colspan="2" style="text-align:justify;">' + esc(rec.maksud_perjalanan) + '</td></tr>' +
-        '<tr><td class="c-no">5.</td><td>Alat angkutan yang dipergunakan</td><td colspan="2">' + esc(rec.alat_angkut || 'Kendaraan Umum / Darat') + '</td></tr>' +
-        '<tr><td class="c-no">6.</td><td>a. Tempat berangkat<br>b. Tempat tujuan</td><td colspan="2">a. ' + esc(tempatBerangkat) + '<br>b. ' + esc(rec.tempat_tujuan) + '</td></tr>' +
-        '<tr><td class="c-no">7.</td><td>a. Lamanya Perjalanan Dinas<br>b. Tanggal berangkat<br>c. Tanggal harus kembali</td><td colspan="2">a. ' + esc(lamaStr) + '<br>b. ' + esc(tglBerangkatIndo) + '<br>c. ' + esc(tglKembaliIndo) + '</td></tr>' +
-        '<tr><td class="c-no">8.</td><td>Pengikut : Nama</td><td style="width:105px;text-align:center;font-weight:bold;">Tanggal Lahir</td><td style="text-align:center;font-weight:bold;">Keterangan</td></tr>' +
-        '<tr><td></td><td>' + pengikutNamaHtml + '</td><td style="text-align:center;">-</td><td>' + pengikutKetHtml + '</td></tr>' +
-        '<tr><td class="c-no">9.</td><td>Pembebanan Anggaran<br>a. Instansi<br>b. Mata Anggaran / Kode Rekening</td><td colspan="2"><br>a. ' + esc(rec.sumber_anggaran || 'BOSP Reguler') + ' ' + esc(kop.nama_sekolah) + '<br>b. ' + esc(rec.akun_kode_rekening || '5.1.02.04.01.0003') + '</td></tr>' +
-        '<tr><td class="c-no">10.</td><td>Keterangan lain-lain</td><td colspan="2">' + esc(rec.catatan || person.keterangan || ('Dasar SPT: ' + (rec.nomor_spt || '-'))) + '</td></tr>' +
-        '</table>' +
-        buildTtdHtml(kop, modeTtd, 'Dikeluarkan di', 'Kuasa Pengguna Anggaran (KPA),', tglSuratIndo) +
-        '</div>';
-
-      // SPD Belakang (Romawi I s.d. VII muat 1 halaman A4 penuh tanpa meluber)
-      pagesHtml +=
-        '<div class="page' + (isLast ? '' : ' page-break') + '">' +
-        '<div style="display:flex;justify-content:space-between;font-size:9.5pt;margin-bottom:6px;">' +
-        '<span>SPPD No: ' + esc(noSpd) + '</span><span>Lembar Ke-2</span>' +
-        '</div>' +
-        '<table class="table-spd table-back">' +
-        '<tr>' +
-        '<td style="width:50%;"></td>' +
-        '<td style="width:50%;">' +
-        '<strong>I.</strong> Berangkat dari : ' + esc(tempatBerangkat) + '<br>' +
-        '&nbsp;&nbsp;&nbsp;Ke : ' + esc(rec.tempat_tujuan) + '<br>' +
-        '&nbsp;&nbsp;&nbsp;Pada tanggal : ' + esc(tglBerangkatIndo) +
-        '<div class="back-sig">Kepala ' + esc(kop.nama_sekolah) + '<div class="back-sig-gap"></div>' +
-        '<strong>' + esc(kop.nama_kepsek) + '</strong><br>NIP. ' + esc(kop.nip_kepsek) + '</div>' +
-        '</td></tr>' +
-        '<tr>' +
-        '<td><strong>II.</strong> Tiba di : ' + esc(rec.tempat_tujuan) + '<br>' +
-        '&nbsp;&nbsp;&nbsp;&nbsp;Pada tanggal : ' + esc(tglBerangkatIndo) +
-        '<div class="back-sig">Kepala / Pejabat yang dituju,<div class="back-sig-gap"></div>( ................................................ )<br>NIP. ..........................................</div></td>' +
-        '<td>Berangkat dari : ' + esc(rec.tempat_tujuan) + '<br>' +
-        'Ke : ' + esc(tempatBerangkat) + '<br>' +
-        'Pada tanggal : ' + esc(tglKembaliIndo) +
-        '<div class="back-sig">Kepala / Pejabat yang dituju,<div class="back-sig-gap"></div>( ................................................ )<br>NIP. ..........................................</div></td>' +
-        '</tr>' +
-        '<tr>' +
-        '<td><strong>III.</strong> Tiba di : ..........................................<br>' +
-        '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Pada tanggal : ..................................' +
-        '<div class="back-sig">Kepala ..........................................<div class="back-sig-gap-sm"></div>( ................................................ )<br>NIP. ..........................................</div></td>' +
-        '<td>Berangkat dari : ....................................<br>' +
-        'Ke : ....................................................<br>' +
-        'Pada tanggal : ..................................' +
-        '<div class="back-sig">Kepala ..........................................<div class="back-sig-gap-sm"></div>( ................................................ )<br>NIP. ..........................................</div></td>' +
-        '</tr>' +
-        '<tr>' +
-        '<td><strong>IV.</strong> Tiba di : ..........................................<br>' +
-        '&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Pada tanggal : ..................................' +
-        '<div class="back-sig">Kepala ..........................................<div class="back-sig-gap-sm"></div>( ................................................ )<br>NIP. ..........................................</div></td>' +
-        '<td>Berangkat dari : ....................................<br>' +
-        'Ke : ....................................................<br>' +
-        'Pada tanggal : ..................................' +
-        '<div class="back-sig">Kepala ..........................................<div class="back-sig-gap-sm"></div>( ................................................ )<br>NIP. ..........................................</div></td>' +
-        '</tr>' +
-        '<tr>' +
-        '<td><strong>V.</strong> Tiba kembali di : ' + esc(tempatBerangkat) + '<br>' +
-        'Pada tanggal : ' + esc(tglKembaliIndo) + '<br><br>' +
-        'Telah diperiksa bahwa perjalanan tersebut di atas benar-benar dilakukan atas perintahnya dan semata-mata untuk kepentingan jabatan dalam waktu yang sesingkat-singkatnya.' +
-        '<div class="back-sig">Kuasa Pengguna Anggaran (KPA),<div class="back-sig-gap-sm"></div>' +
-        '<strong>' + esc(kop.nama_kepsek) + '</strong><br>NIP. ' + esc(kop.nip_kepsek) + '</div></td>' +
-        '<td><strong>VI. CATATAN LAIN-LAIN</strong>' +
-        '<p style="font-size:8.5pt;text-align:justify;margin:4px 0 8px;">Surat Perjalanan Dinas ini merupakan bukti pertanggungjawaban pelaksanaan tugas kedinasan dan pembebanan anggaran belanja BOSP.</p>' +
-        '<strong>VII. PERHATIAN:</strong>' +
-        '<p style="font-size:8pt;text-align:justify;margin:3px 0;line-height:1.25;">PPK / KPA yang menerbitkan SPD, pegawai yang melakukan perjalanan dinas, para pejabat yang mengesahkan tanggal berangkat/tiba, serta bendahara pengeluaran bertanggung jawab berdasarkan peraturan-peraturan Keuangan Negara apabila negara menderita rugi akibat kesalahan, kelalaian, dan kealpaannya.</p></td>' +
-        '</tr>' +
-        '</table>' +
-        '</div>';
-    });
-
-    var printDoc =
-      '<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8">' +
-      '<title>Cetak SPPD - ' + esc(rec.nomor_spt || 'Draf') + '</title>' +
-      '<style>' +
-      '@page { size: A4 portrait; margin: 1.4cm 1.8cm 1.4cm 2cm; }' +
-      '* { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
-      'body { font-family: "Times New Roman", Georgia, serif; font-size: 11pt; line-height: 1.32; color: #000; background: #eef1f5; margin: 0; padding: 0; }' +
-      '.page { width: 210mm; min-height: 297mm; padding: 1.4cm 1.8cm 1.4cm 2cm; margin: 10mm auto; background: #fff; box-shadow: 0 2px 12px rgba(0,0,0,0.12); position: relative; }' +
-      '@media print { body { background: transparent; } .page { margin: 0; padding: 0; width: 100%; min-height: auto; box-shadow: none; } .page-break { page-break-after: always; break-after: page; } .no-print { display: none !important; } }' +
-      '.kop-container { display: flex; align-items: center; position: relative; min-height: 76px; }' +
-      '.kop-logo { width: 66px; max-height: 74px; object-fit: contain; position: absolute; left: 0; top: 50%; transform: translateY(-50%); }' +
-      '.kop-teks { width: 100%; text-align: center; padding-left: 74px; padding-right: 10px; line-height: 1.2; }' +
-      '.kop-b1 { font-size: 13pt; font-weight: bold; margin: 0; text-transform: uppercase; }' +
-      '.kop-b2 { font-size: 15.5pt; font-weight: bold; margin: 1px 0; text-transform: uppercase; }' +
-      '.kop-alamat { font-size: 9.5pt; font-weight: normal; margin: 1px 0 0; }' +
-      '.kop-garis { border: 0; border-top: 2.5px solid #000; border-bottom: 0.9px solid #000; height: 5px; margin: 5px 0 12px; }' +
-      '.judul-surat { text-align: center; margin-bottom: 12px; }' +
-      '.judul-teks { font-size: 12pt; font-weight: bold; text-decoration: underline; margin: 0; letter-spacing: 0.4px; }' +
-      '.judul-nomor { font-size: 11pt; font-weight: bold; margin: 2px 0 0; }' +
-      '.memerintahkan { text-align: center; font-weight: bold; margin: 10px 0 8px; font-size: 11pt; letter-spacing: 0.8px; }' +
-      'table { border-collapse: collapse; width: 100%; }' +
-      '.kv-main td { vertical-align: top; padding: 1.5px 2px; font-size: 10.5pt; font-weight: normal; }' +
-      '.kv-lbl { width: 72px; white-space: nowrap; }' +
-      '.kv-col { width: 12px; text-align: center; }' +
-      '.kv-sub td { vertical-align: top; padding: 1px 2px; font-size: 10.5pt; font-weight: normal; }' +
-      '.table-data th, .table-data td { border: 1px solid #000; padding: 3px 5px; font-size: 9.5pt; vertical-align: top; font-weight: normal; }' +
-      '.table-data th { font-weight: bold; background: #f1f1ef; text-align: center; }' +
-      '.nowrap { white-space: nowrap; }' +
-      '.meta-right { display: flex; justify-content: flex-end; margin-bottom: 4px; }' +
-      '.meta-right table { width: 265px; font-size: 9.5pt; }' +
-      '.meta-right td { vertical-align: top; padding: 1px 2px; }' +
-      '.table-spd { border: 1px solid #000; }' +
-      '.table-spd td { border: 1px solid #000; padding: 4px 6px; font-size: 9.5pt; vertical-align: top; font-weight: normal; }' +
-      '.c-no { width: 28px; text-align: center; font-weight: bold !important; }' +
-      '.table-back td { padding: 6px 8px; font-size: 8.8pt; line-height: 1.28; }' +
-      '.back-sig { text-align: center; margin-top: 6px; }' +
-      '.back-sig-gap { height: 42px; }' +
-      '.back-sig-gap-sm { height: 34px; }' +
-      '.ttd-wrapper { margin-top: 18px; display: flex; justify-content: flex-end; page-break-inside: avoid; }' +
-      '.ttd-box { width: 245px; font-size: 10.5pt; }' +
-      '.kv-mini td { font-size: 10.5pt; padding: 0.5px 1px; vertical-align: top; }' +
-      '.kv-m-lbl { width: 82px; white-space: nowrap; }' +
-      '.kv-m-col { width: 10px; text-align: center; }' +
-      '.ttd-jab { margin: 2px 0 0; }' +
-      '.ttd-space { height: 58px; position: relative; }' +
-      '.ttd-overlay { position: absolute; z-index: 2; pointer-events: none; height: auto; max-width: none; }' +
-      '.ttd-nama { margin: 0; font-weight: bold; text-decoration: none; }' +
-      '.ttd-nip { margin: 0; font-size: 10pt; font-weight: normal; text-decoration: none; }' +
-      '.print-bar { position: fixed; top: 14px; right: 18px; z-index: 99; background: #2D3B6E; color: #fff; padding: 10px 16px; border-radius: 6px; display: flex; align-items: center; gap: 10px; font-family: Inter, sans-serif; font-size: 13px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }' +
-      '.print-btn { background: #1F5E56; color: #fff; border: none; padding: 7px 14px; font-weight: 600; border-radius: 4px; cursor: pointer; }' +
-      '</style></head><body>' +
-      '<div class="print-bar no-print"><span>Paket SPT + SPD (' + totalPages + ' Halaman A4)</span><button class="print-btn" onclick="window.print()">Cetak Sekarang</button></div>' +
-      pagesHtml +
-      '</body></html>';
-
-    var win = window.open('', '_blank', 'width=980,height=780');
-    if (!win) {
-      UI.showToast('Izinkan popup browser untuk membuka jendela Cetak Langsung SPPD.', 'warn');
-      return;
-    }
-    win.document.open();
-    win.document.write(printDoc);
-    win.document.close();
+    window.SIM004_PRINT_PREVIEW.openSppdPreview(rec, state.kopConfig);
   }
 
   /* ==========================================================================
@@ -469,7 +197,7 @@ window.SIM004_SPPD = (function () {
         html += '<td class="tabular">' + esc((it.tanggal_berangkat || '-') + ' (' + (it.lama_hari || 1) + ' hr)') + '<div class="field-hint">' + esc(it.sumber_anggaran || '-') + '</div></td>';
         html += '<td>' + statusBadge(it.status) + '</td>';
         html += '<td><div class="table-actions">';
-        html += '<button type="button" class="btn btn-secondary btn-sm" data-sppd-print="' + esc(it.id) + '">Cetak Langsung</button>';
+        html += '<button type="button" class="btn btn-primary btn-sm" data-sppd-print="' + esc(it.id) + '">Pratinjau A4</button>';
         if (it.file_id_pdf) {
           html += '<button type="button" class="btn btn-primary btn-sm" data-sppd-dl="' + esc(it.file_id_pdf) + '">Unduh PDF</button>';
         }
@@ -489,6 +217,24 @@ window.SIM004_SPPD = (function () {
     html += '<form id="sppd-form" class="modal-body stack-md" novalidate>';
     html += '<input id="sp-id" name="id" type="hidden">';
 
+    // BANNER AI BACA SURAT UNDANGAN / NOTA DINAS (PDF / Foto / Word)
+    html += '<div class="ai-invite-banner">';
+    html += '<div class="ai-invite-inner">';
+    html += '  <div class="ai-invite-info">';
+    html += '    <span class="ai-invite-badge">Gemini 2.5 Flash Vision AI</span>';
+    html += '    <h3 class="ai-invite-title">Punya Surat Undangan / Nota Dinas?</h3>';
+    html += '    <p class="ai-invite-desc">Unggah file PDF, foto kamera, atau Word (.docx). AI otomatis mengisi Dasar, Nomor &amp; Tanggal Undangan, Maksud, Tujuan, dan Tanggal Berangkat/Kembali.</p>';
+    html += '  </div>';
+    html += '  <div class="ai-invite-actions">';
+    html += '    <input type="file" id="sp-ai-file" accept=".pdf,.jpg,.jpeg,.png,.webp,.docx,application/pdf,image/*,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>';
+    html += '    <button type="button" id="sp-ai-pick-btn" class="ai-invite-pick-btn"><span id="sp-ai-pick-label">Pilih File Undangan (PDF / Foto / Word)</span></button>';
+    html += '    <button type="button" id="sp-ai-run-btn" class="ai-invite-run-btn" disabled>Baca dengan AI</button>';
+    html += '  </div>';
+    html += '</div>';
+    html += '<div id="sp-ai-loading" class="ai-invite-loading" hidden><span id="sp-ai-loading-text">Sedang membaca dokumen undangan dengan Gemini AI...</span></div>';
+    html += '<div id="sp-ai-feedback" class="ai-invite-feedback" hidden></div>';
+    html += '</div>';
+
     html += '<div class="form-section-title">1. Penomoran SPT & Jadwal Perjalanan</div>';
     html += '<div class="form-grid-2">';
     html += '<div class="field"><label for="sp-kode">Kode Klasifikasi</label><input id="sp-kode" name="kode_klasifikasi" type="text" value="094"></div>';
@@ -505,6 +251,10 @@ window.SIM004_SPPD = (function () {
     html += '<div class="field"><label for="sp-rek">Akun / Kode Rekening (Opsional)</label><input id="sp-rek" name="akun_kode_rekening" type="text" class="mono" placeholder="5.1.02.04.01.0003"></div>';
     html += '</div>';
     html += '<div class="field"><label for="sp-maksud">Maksud Perjalanan Dinas</label><textarea id="sp-maksud" name="maksud_perjalanan" placeholder="Contoh: Mengikuti Rapat Koordinasi BOS dan Verifikasi Dapodik" required></textarea></div>';
+    html += '<div class="form-grid-2">';
+    html += '<div class="field"><label for="sp-no-undangan">Nomor Surat Undangan (Opsional)</label><input id="sp-no-undangan" type="text" placeholder="Contoh: 005/124/Disdik/2027"></div>';
+    html += '<div class="field"><label for="sp-tgl-undangan">Tanggal Surat Undangan (Opsional)</label><input id="sp-tgl-undangan" type="date"></div>';
+    html += '</div>';
     html += '<div class="field"><label for="sp-dasar">Dasar Hukum / Surat Undangan (Opsional)</label><input id="sp-dasar" name="dasar_hukum" type="text" placeholder="Surat Dinas Pendidikan Nomor ..."></div>';
     html += '<div class="field"><label for="sp-catatan">Catatan Tambahan</label><input id="sp-catatan" name="catatan" type="text"></div>';
 
@@ -523,8 +273,8 @@ window.SIM004_SPPD = (function () {
     html += '<div class="modal-footer">';
     html += '<button id="sp-cancel" type="button" class="btn btn-secondary">Batal</button>';
     html += '<button id="sp-save-draft" type="button" class="btn btn-secondary">Simpan Draf</button>';
-    html += '<button id="sp-direct-print" type="button" class="btn btn-secondary">Cetak Langsung (SPT + SPD)</button>';
-    html += '<button id="sp-issue-pdf" type="submit" class="btn btn-primary">Terbitkan & Arsip PDF</button>';
+    html += '<button id="sp-direct-print" type="button" class="btn btn-primary">Pratinjau &amp; Cetak (SPT + SPD)</button>';
+    html += '<button id="sp-issue-pdf" type="submit" class="btn btn-secondary">Simpan Arsip PDF ke Drive</button>';
     html += '</div></form></div></div>';
 
     html += '</div>';
@@ -598,6 +348,15 @@ window.SIM004_SPPD = (function () {
       form.reset();
       errBox.hidden = true;
       state.formPelaksana = [];
+      state.aiFile = null;
+      var aiLbl = container.querySelector('#sp-ai-pick-label');
+      var aiRun = container.querySelector('#sp-ai-run-btn');
+      var aiFb = container.querySelector('#sp-ai-feedback');
+      var aiLd = container.querySelector('#sp-ai-loading');
+      if (aiLbl) aiLbl.textContent = 'Pilih File Undangan (PDF / Foto / Word)';
+      if (aiRun) aiRun.disabled = true;
+      if (aiFb) aiFb.hidden = true;
+      if (aiLd) aiLd.hidden = true;
     }
 
     function openModal(item) {
@@ -765,13 +524,94 @@ window.SIM004_SPPD = (function () {
       renderPelaksanaTable(container);
     });
 
-    // Cetak Langsung HTML (SPT + SPD) dari isi form
+    // Banner AI: Pilih & Baca Undangan (PDF / Foto / Word .docx)
+    var aiFileInput = container.querySelector('#sp-ai-file');
+    var aiPickBtn = container.querySelector('#sp-ai-pick-btn');
+    var aiPickLabel = container.querySelector('#sp-ai-pick-label');
+    var aiRunBtn = container.querySelector('#sp-ai-run-btn');
+    var aiLoading = container.querySelector('#sp-ai-loading');
+    var aiFeedback = container.querySelector('#sp-ai-feedback');
+
+    if (aiPickBtn && aiFileInput) {
+      aiPickBtn.addEventListener('click', function () { aiFileInput.click(); });
+      aiFileInput.addEventListener('change', function () {
+        var f = aiFileInput.files && aiFileInput.files[0];
+        if (!f) return;
+        state.aiFile = f;
+        if (aiPickLabel) aiPickLabel.textContent = f.name;
+        if (aiRunBtn) aiRunBtn.disabled = false;
+        if (aiFeedback) {
+          aiFeedback.className = 'ai-invite-feedback';
+          aiFeedback.textContent = 'File "' + f.name + '" siap dibaca. Klik "Baca dengan AI".';
+          aiFeedback.hidden = false;
+        }
+      });
+    }
+    if (aiRunBtn) {
+      aiRunBtn.addEventListener('click', async function () {
+        if (!state.aiFile) return;
+        aiRunBtn.disabled = true;
+        if (aiLoading) aiLoading.hidden = false;
+        if (aiFeedback) aiFeedback.hidden = true;
+        try {
+          var prepared = await UI.prepareInvitationFileForAi(state.aiFile);
+          var payloadAi = { targetModul: 'SPPD' };
+          if (prepared.kind === 'docx') {
+            payloadAi.textContent = prepared.textContent;
+          } else {
+            payloadAi.fileBase64 = prepared.fileBase64;
+            payloadAi.mimeType = prepared.mimeType;
+          }
+          var resAi = await window.SIM004_API.post('persuratan.ai.ekstrakUndangan', payloadAi);
+          if (!resAi || !resAi.aiConfigured) {
+            throw new Error((resAi && resAi.message) || 'GEMINI_API_KEY belum diatur di Pengaturan Sekolah.');
+          }
+          var d = resAi.data || {};
+          if (d.nomor_surat_undangan) container.querySelector('#sp-no-undangan').value = d.nomor_surat_undangan;
+          if (d.tanggal_surat_undangan) container.querySelector('#sp-tgl-undangan').value = d.tanggal_surat_undangan;
+          if (d.dasar_surat) {
+            container.querySelector('#sp-dasar').value = d.dasar_surat;
+          } else if (d.nomor_surat_undangan) {
+            container.querySelector('#sp-dasar').value = 'Surat ' + (d.pengirim || 'Undangan') + ' Nomor ' + d.nomor_surat_undangan + (d.tanggal_surat_undangan ? (' tanggal ' + formatTglIndo(d.tanggal_surat_undangan)) : '');
+          }
+          if (d.maksud_perjalanan) container.querySelector('#sp-maksud').value = d.maksud_perjalanan;
+          if (d.instansi_tujuan) container.querySelector('#sp-tujuan').value = d.instansi_tujuan;
+          if (d.tanggal_berangkat) container.querySelector('#sp-tgl-b').value = d.tanggal_berangkat;
+          if (d.tanggal_kembali) container.querySelector('#sp-tgl-k').value = d.tanggal_kembali;
+          updateDays();
+
+          if (aiFeedback) {
+            aiFeedback.className = 'ai-invite-feedback is-ok';
+            aiFeedback.textContent = 'Analisis selesai (' + (resAi.model || 'Gemini') + '). Kolom SPPD terisi otomatis — silakan periksa kembali sebelum cetak.';
+            aiFeedback.hidden = false;
+          }
+          UI.showToast('Surat undangan berhasil dibaca dengan AI.', 'ok');
+        } catch (err) {
+          if (aiFeedback) {
+            aiFeedback.className = 'ai-invite-feedback is-error';
+            aiFeedback.textContent = err.message || 'Gagal membaca file undangan dengan AI.';
+            aiFeedback.hidden = false;
+          }
+          UI.showToast(err.message || 'Gagal membaca undangan.', 'danger');
+        } finally {
+          aiRunBtn.disabled = false;
+          if (aiLoading) aiLoading.hidden = true;
+        }
+      });
+    }
+
+    // Pratinjau & Cetak A4 (SPT + SPD) dari isi form via print-preview.js
     directPrintBtn.addEventListener('click', function () {
       var payload = collectPayload();
       if (!payload.maksud_perjalanan || !payload.tempat_tujuan || payload.pelaksana.length === 0) {
-        errBox.textContent = 'Maksud perjalanan, tempat tujuan, dan minimal 1 pelaksana wajib diisi sebelum cetak.';
+        errBox.textContent = 'Maksud perjalanan, tempat tujuan, dan minimal 1 pelaksana wajib diisi sebelum pratinjau.';
         errBox.hidden = false;
         return;
+      }
+      var noUnd = (container.querySelector('#sp-no-undangan') && container.querySelector('#sp-no-undangan').value.trim()) || '';
+      var tglUnd = (container.querySelector('#sp-tgl-undangan') && container.querySelector('#sp-tgl-undangan').value) || '';
+      if (!payload.dasar_hukum && noUnd) {
+        payload.dasar_hukum = 'Surat Undangan Nomor ' + noUnd + (tglUnd ? (' tanggal ' + formatTglIndo(tglUnd)) : '') + ' perihal ' + payload.maksud_perjalanan + '.';
       }
       errBox.hidden = true;
       openDirectPrintWindow(payload);
@@ -829,7 +669,7 @@ window.SIM004_SPPD = (function () {
       } finally {
         draftBtn.disabled = false;
         issueBtn.disabled = false;
-        issueBtn.textContent = 'Terbitkan & Arsip PDF';
+        issueBtn.textContent = 'Simpan Arsip PDF ke Drive';
       }
     });
   }

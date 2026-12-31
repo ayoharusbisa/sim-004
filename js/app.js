@@ -29,8 +29,8 @@ window.SIM004_APP = (function () {
     'laporan': { src: './js/modules/laporan.js?v=1', global: 'SIM004_LAPORAN' },
     'cetak-buku-induk': { src: './js/modules/cetak-buku-induk.js?v=1', global: 'SIM004_CETAK_BUKU_INDUK' },
     'surat-masuk': { src: './js/modules/surat-masuk.js?v=1', global: 'SIM004_SURAT_MASUK' },
-    'surat-keluar': { src: './js/modules/generator-surat.js?v=3', global: 'SIM004_GENERATOR_SURAT' },
-    'sppd': { src: './js/modules/sppd.js?v=2', global: 'SIM004_SPPD' },
+    'surat-keluar': { src: './js/modules/generator-surat.js?v=4', global: 'SIM004_GENERATOR_SURAT' },
+    'sppd': { src: './js/modules/sppd.js?v=3', global: 'SIM004_SPPD' },
     'buku-agenda': { src: './js/modules/buku-agenda.js?v=3', global: 'SIM004_BUKU_AGENDA' },
     'master-template': { src: './js/modules/master-template.js?v=2', global: 'SIM004_MASTER_TEMPLATE' }
   };

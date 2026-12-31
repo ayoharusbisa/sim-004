@@ -274,6 +274,79 @@ window.SIM004_UI = (function () {
     'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
   ];
 
+  var MAMMOTH_CDN_URLS = [
+    'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js',
+    'https://unpkg.com/mammoth@1.8.0/mammoth.browser.min.js'
+  ];
+
+  function loadMammoth() {
+    if (window.mammoth) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var tryNext = function (idx) {
+        if (idx >= MAMMOTH_CDN_URLS.length) {
+          reject(new Error('Pustaka pembaca Word (.docx) tidak dapat dimuat karena sedang offline atau CDN diblokir. Gunakan file PDF / Foto atau sambungkan internet.'));
+          return;
+        }
+        var sc = document.createElement('script');
+        sc.src = MAMMOTH_CDN_URLS[idx];
+        sc.async = true;
+        sc.onload = function () { if (window.mammoth) resolve(); else tryNext(idx + 1); };
+        sc.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(sc);
+      };
+      tryNext(0);
+    });
+  }
+
+  /**
+   * Mempersiapkan file undangan (PDF, Foto JPG/PNG, atau Word .docx) untuk endpoint AI backend.
+   * - PDF / Foto: membaca base64
+   * - Word (.docx): mengekstrak teks bersih di browser menggunakan mammoth.browser.min.js
+   */
+  async function prepareInvitationFileForAi(file) {
+    if (!file) throw new Error('Pilih file undangan terlebih dahulu.');
+    var name = String(file.name || '').toLowerCase();
+    var mime = String(file.type || '').toLowerCase();
+    var isDocx = /\.docx$/.test(name) || mime.indexOf('wordprocessingml.document') !== -1;
+    var isOldDoc = /\.doc$/.test(name) && !isDocx;
+
+    if (isOldDoc) {
+      throw new Error('Format Word lama (.doc) belum didukung langsung. Simpan ulang sebagai .docx atau PDF lalu coba lagi.');
+    }
+
+    if (file.size > 6 * 1024 * 1024) {
+      throw new Error('Ukuran file maksimal 6 MB.');
+    }
+
+    if (isDocx) {
+      if (!navigator.onLine && !window.mammoth) {
+        throw new Error('Sedang offline: pustaka mammoth.js untuk membaca file Word (.docx) tidak tersedia. Gunakan file PDF / Foto atau hubungkan internet.');
+      }
+      await loadMammoth();
+      var buf = await file.arrayBuffer();
+      var extracted = await window.mammoth.extractRawText({ arrayBuffer: buf });
+      var cleanText = String((extracted && extracted.value) || '').trim();
+      if (!cleanText) {
+        throw new Error('Tidak ditemukan teks yang dapat dibaca di dalam file Word (.docx).');
+      }
+      return { kind: 'docx', fileName: file.name, textContent: cleanText };
+    }
+
+    var dataUrl = await new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(String(reader.result || '')); };
+      reader.onerror = function () { reject(new Error('Gagal membaca file undangan.')); };
+      reader.readAsDataURL(file);
+    });
+
+    return {
+      kind: 'binary',
+      fileName: file.name,
+      mimeType: mime || (/\.pdf$/.test(name) ? 'application/pdf' : 'image/jpeg'),
+      fileBase64: dataUrl
+    };
+  }
+
   function loadSheetJs() {
     if (window.XLSX) return Promise.resolve();
     return new Promise(function (resolve, reject) {
@@ -354,6 +427,8 @@ window.SIM004_UI = (function () {
     showToast: showToast,
     renderErrorState: renderErrorState,
     loadSheetJs: loadSheetJs,
+    loadMammoth: loadMammoth,
+    prepareInvitationFileForAi: prepareInvitationFileForAi,
     downloadExcelRows: downloadExcelRows
   };
 })();
