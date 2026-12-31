@@ -8,10 +8,6 @@ window.SIM004_APP = (function () {
   var currentRoute = 'dashboard';
 
   var PHASE_MAP = {
-    'surat-masuk': 'Fase 3 (Modul Persuratan & Gemini AI)',
-    'surat-keluar': 'Fase 3 (Modul Persuratan & Gemini AI)',
-    'buku-agenda': 'Fase 3 (Modul Persuratan & Gemini AI)',
-    'master-template': 'Fase 3 (Modul Persuratan & Gemini AI)',
     'log-aktivitas': 'Fase 4 (Pemeliharaan & Sistem)',
     'backup-restore': 'Fase 4 (Pemeliharaan & Sistem)'
   };
@@ -30,7 +26,11 @@ window.SIM004_APP = (function () {
     'kelulusan': { src: './js/modules/kelulusan.js?v=1', global: 'SIM004_KELULUSAN' },
     'alumni': { src: './js/modules/alumni.js?v=1', global: 'SIM004_ALUMNI' },
     'laporan': { src: './js/modules/laporan.js?v=1', global: 'SIM004_LAPORAN' },
-    'cetak-buku-induk': { src: './js/modules/cetak-buku-induk.js?v=1', global: 'SIM004_CETAK_BUKU_INDUK' }
+    'cetak-buku-induk': { src: './js/modules/cetak-buku-induk.js?v=1', global: 'SIM004_CETAK_BUKU_INDUK' },
+    'surat-masuk': { src: './js/modules/surat-masuk.js?v=1', global: 'SIM004_SURAT_MASUK' },
+    'surat-keluar': { src: './js/modules/generator-surat.js?v=1', global: 'SIM004_GENERATOR_SURAT' },
+    'buku-agenda': { src: './js/modules/buku-agenda.js?v=1', global: 'SIM004_BUKU_AGENDA' },
+    'master-template': { src: './js/modules/master-template.js?v=1', global: 'SIM004_MASTER_TEMPLATE' }
   };
 
   var loadedScripts = {};

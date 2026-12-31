@@ -64,7 +64,7 @@ window.SIM004_DASHBOARD = (function () {
     html += renderStatCard('Siswa Aktif', stats.siswa_aktif || 0, 'Status Aktif di Master_Siswa');
     html += renderStatCard('Siswa Mutasi', stats.siswa_mutasi || 0, 'Tercatat di Data_Mutasi');
     html += renderStatCard('GTK Aktif', stats.gtk_aktif || 0, 'Guru & Tenaga Kependidikan aktif');
-    html += renderStatCard('Surat Masuk Menunggu', stats.surat_masuk_menunggu || 0, 'Status Baru atau Diproses');
+    html += renderStatCard('Surat Masuk Menunggu', stats.surat_masuk_menunggu || 0, 'Status Menunggu / Diproses');
     html += renderStatCard('Surat Keluar (' + (stats.tahun_berjalan || 2027) + ')', stats.surat_keluar_tahun_ini || 0, 'Nomor urut tahun berjalan');
     html += '</div>';
 

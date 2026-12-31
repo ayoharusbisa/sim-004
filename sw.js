@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sim004-shell-v2.2-paket-a';
+const CACHE_NAME = 'sim004-shell-v3.0-paket-b1';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -9,8 +9,8 @@ const SHELL_ASSETS = [
   './js/api.js',
   './js/ui.js?v=4',
   './js/auth.js',
-  './js/modules/dashboard.js?v=3',
-  './js/modules/settings.js?v=2',
+  './js/modules/dashboard.js?v=4',
+  './js/modules/settings.js?v=3',
   './js/modules/users.js?v=1',
   './js/modules/tahun-pelajaran.js?v=1',
   './js/modules/kelas.js?v=1',
@@ -26,7 +26,11 @@ const SHELL_ASSETS = [
   './js/modules/alumni.js?v=1',
   './js/modules/laporan.js?v=1',
   './js/modules/cetak-buku-induk.js?v=1',
-  './js/app.js?v=6'
+  './js/modules/surat-masuk.js?v=1',
+  './js/modules/generator-surat.js?v=1',
+  './js/modules/buku-agenda.js?v=1',
+  './js/modules/master-template.js?v=1',
+  './js/app.js?v=7'
 ];
 
 self.addEventListener('install', (event) => {

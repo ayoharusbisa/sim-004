@@ -41,8 +41,10 @@ window.SIM004_SETTINGS = (function () {
 
   function renderForm(container, res) {
     var cfg = (res && res.config) || {};
-    var hasKey = Boolean(res && res.hasGeminiApiKey);
-    var maskedKey = (res && res.geminiApiKeyMasked) || '';
+    var hasKey = Boolean(res && (res.has_api_key || res.hasGeminiApiKey));
+    var maskedKey = (res && (res.masked_key || res.geminiApiKeyMasked)) || '';
+    var geminiModel = (res && res.geminiModel) || 'gemini-2.5-flash';
+    var gtkOptions = (res && res.gtkOptions) || [];
     var lebarPx = Number(cfg.ttd_lebar_px || 160);
     var offsetX = Number(cfg.ttd_offset_x || 0);
     var offsetY = Number(cfg.ttd_offset_y || 0);
@@ -71,18 +73,52 @@ window.SIM004_SETTINGS = (function () {
     html += '<div class="field"><label for="cfg-prompt-gaya">Acuan Gaya Bahasa AI (System Prompt)</label><textarea id="cfg-prompt-gaya" name="system_prompt_gaya">' + UI.escapeHtml(cfg.system_prompt_gaya || '') + '</textarea></div>';
     html += '</section>';
 
-    // API Key Gemini (Eksklusif PropertiesService)
+    // Data Bank & Bendahara (Keuangan / Surat Bank)
     html += '<section class="card stack-md">';
-    html += '<div class="card-header"><h2>Kunci API Gemini (Server PropertiesService)</h2>';
+    html += '<h2>Data Bank & Bendahara (Keuangan / Surat Bank)</h2>';
+    html += '<div class="form-grid-2">';
+    html += fieldInput('cfg-nama-bank', 'nama_bank', 'Nama Bank Rekening Sekolah', cfg.nama_bank || 'Bank Sumut');
+    html += fieldInput('cfg-norek-bos', 'nomor_rekening_bos', 'Nomor Rekening BOS', cfg.nomor_rekening_bos || '');
+    html += '</div>';
+    if (gtkOptions.length > 0) {
+      html += '<div class="field"><label for="cfg-pick-bendahara">Pilih Bendahara dari Master GTK (Opsional)</label><select id="cfg-pick-bendahara"><option value="">-- Isi Manual atau Pilih GTK --</option>';
+      gtkOptions.forEach(function (g) {
+        html += '<option value="' + UI.escapeHtml(g.nama_lengkap) + '" data-nip="' + UI.escapeHtml(g.nip || '') + '">' + UI.escapeHtml(g.nama_lengkap + (g.nip ? ' (NIP ' + g.nip + ')' : '')) + '</option>';
+      });
+      html += '</select></div>';
+    }
+    html += '<div class="form-grid-2">';
+    html += fieldInput('cfg-nama-bendahara', 'nama_bendahara', 'Nama Bendahara (Opsional)', cfg.nama_bendahara || '');
+    html += fieldInput('cfg-nip-bendahara', 'nip_bendahara', 'NIP Bendahara (Opsional)', cfg.nip_bendahara || '');
+    html += '</div>';
+    html += '</section>';
+
+    // Integrasi AI (Gemini API - Eksklusif PropertiesService)
+    html += '<section class="card stack-md">';
+    html += '<div class="card-header"><h2>Integrasi AI (Gemini API)</h2>';
     html += hasKey
-      ? '<span class="status-pill status-ok">Tersimpan (' + UI.escapeHtml(maskedKey) + ')</span>'
-      : '<span class="status-pill status-warn">Belum Diisi</span>';
+      ? '<span id="gemini-status-pill" class="status-pill status-ok">Tersimpan (' + UI.escapeHtml(maskedKey) + ')</span>'
+      : '<span id="gemini-status-pill" class="status-pill status-warn">Belum Diisi</span>';
+    html += '</div>';
+    html += '<div class="form-grid-2">';
+    html += '<div class="field">';
+    html += '<label for="cfg-gemini-key">GEMINI_API_KEY Baru (kosongkan jika tidak mengganti)</label>';
+    html += '<input id="cfg-gemini-key" name="gemini_api_key" type="password" autocomplete="off" placeholder="AIza...">';
     html += '</div>';
     html += '<div class="field">';
-    html += '<label for="cfg-gemini-key">Gemini API Key Baru (kosongkan jika tidak ingin mengganti)</label>';
-    html += '<input id="cfg-gemini-key" name="gemini_api_key" type="password" autocomplete="off" placeholder="AIza...">';
-    html += '<span class="field-hint">Disimpan eksklusif di PropertiesService Google Apps Script. Tidak pernah dikirim ulang ke browser atau ditulis ke GitHub.</span>';
+    html += '<label for="cfg-gemini-model">Model Gemini Default</label>';
+    html += '<select id="cfg-gemini-model" name="gemini_model">';
+    ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'].forEach(function (m) {
+      html += '<option value="' + m + '"' + (geminiModel === m ? ' selected' : '') + '>' + m + '</option>';
+    });
+    html += '</select></div>';
     html += '</div>';
+    html += '<span class="field-hint">Disimpan eksklusif di PropertiesService Google Apps Script. Tidak pernah disimpan di Google Sheets atau dikirim ulang ke browser.</span>';
+    html += '<div class="row-actions">';
+    html += '<button id="gemini-test-btn" type="button" class="btn btn-secondary btn-sm"' + (hasKey ? '' : ' disabled') + '>Uji Koneksi Gemini</button>';
+    html += '<button id="gemini-delete-btn" type="button" class="btn btn-danger btn-sm"' + (hasKey ? '' : ' disabled') + '>Hapus API Key</button>';
+    html += '</div>';
+    html += '<div id="gemini-test-result" class="inline-alert inline-alert-ok" hidden></div>';
     html += '</section>';
 
     // Kalibrasi 1 Gambar PNG TTD + Stempel
@@ -186,6 +222,70 @@ window.SIM004_SETTINGS = (function () {
     var fileInput = container.querySelector('#ttd-file-input');
     var testBtn = container.querySelector('#ttd-test-print-btn');
 
+    var pickBendahara = container.querySelector('#cfg-pick-bendahara');
+    if (pickBendahara) {
+      pickBendahara.addEventListener('change', function () {
+        var opt = pickBendahara.options[pickBendahara.selectedIndex];
+        if (!opt || !opt.value) return;
+        var namaEl = container.querySelector('#cfg-nama-bendahara');
+        var nipEl = container.querySelector('#cfg-nip-bendahara');
+        if (namaEl) namaEl.value = opt.value;
+        if (nipEl) nipEl.value = opt.getAttribute('data-nip') || '';
+      });
+    }
+
+    var testGeminiBtn = container.querySelector('#gemini-test-btn');
+    var delGeminiBtn = container.querySelector('#gemini-delete-btn');
+    var geminiResultBox = container.querySelector('#gemini-test-result');
+    var geminiPill = container.querySelector('#gemini-status-pill');
+
+    if (testGeminiBtn) {
+      testGeminiBtn.addEventListener('click', async function () {
+        testGeminiBtn.disabled = true;
+        testGeminiBtn.textContent = 'Menguji Gemini...';
+        if (geminiResultBox) geminiResultBox.hidden = true;
+        try {
+          var resTest = await window.SIM004_API.post('settings.testGeminiApi', {});
+          if (geminiResultBox) {
+            geminiResultBox.className = 'inline-alert inline-alert-ok';
+            geminiResultBox.textContent = 'Koneksi Gemini berhasil (' + resTest.model + '): "' + resTest.reply + '"';
+            geminiResultBox.hidden = false;
+          }
+          UI.showToast('Koneksi Gemini API berhasil.', 'ok');
+        } catch (err) {
+          if (geminiResultBox) {
+            geminiResultBox.className = 'inline-alert inline-alert-danger';
+            geminiResultBox.textContent = err.message || 'Gagal menghubungi Gemini API.';
+            geminiResultBox.hidden = false;
+          }
+          UI.showToast(err.message || 'Uji koneksi Gemini gagal.', 'danger');
+        } finally {
+          testGeminiBtn.disabled = false;
+          testGeminiBtn.textContent = 'Uji Koneksi Gemini';
+        }
+      });
+    }
+
+    if (delGeminiBtn) {
+      delGeminiBtn.addEventListener('click', async function () {
+        if (!window.confirm('Hapus GEMINI_API_KEY dari server Apps Script?')) return;
+        delGeminiBtn.disabled = true;
+        try {
+          await window.SIM004_API.post('settings.deleteGeminiApiKey', {});
+          if (geminiPill) {
+            geminiPill.className = 'status-pill status-warn';
+            geminiPill.textContent = 'Belum Diisi';
+          }
+          if (testGeminiBtn) testGeminiBtn.disabled = true;
+          if (geminiResultBox) geminiResultBox.hidden = true;
+          UI.showToast('GEMINI_API_KEY berhasil dihapus.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal menghapus API Key.', 'danger');
+          delGeminiBtn.disabled = false;
+        }
+      });
+    }
+
     ['#ttd-lebar-px', '#ttd-offset-x', '#ttd-offset-y'].forEach(function (sel) {
       var el = container.querySelector(sel);
       if (el) {
@@ -264,7 +364,15 @@ window.SIM004_SETTINGS = (function () {
             }
           }
           var keyInput = container.querySelector('#cfg-gemini-key');
-          if (keyInput) keyInput.value = '';
+          if (keyInput && keyInput.value.trim()) {
+            keyInput.value = '';
+            if (geminiPill) {
+              geminiPill.className = 'status-pill status-ok';
+              geminiPill.textContent = 'Tersimpan';
+            }
+            if (testGeminiBtn) testGeminiBtn.disabled = false;
+            if (delGeminiBtn) delGeminiBtn.disabled = false;
+          }
           UI.showToast('Pengaturan sekolah berhasil disimpan.', 'ok');
         } catch (err) {
           UI.showToast(err.message || 'Gagal menyimpan pengaturan.', 'danger');
