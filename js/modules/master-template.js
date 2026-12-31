@@ -39,7 +39,7 @@ window.SIM004_MASTER_TEMPLATE = (function () {
 
     var html = '<div class="stack-lg">';
     html += '<div class="page-header">';
-    html += '<div><h1>Master Template & Gaya Bahasa</h1><p class="page-desc">Kelola 8 template bawaan atau tambah jenis surat baru tanpa coding. Ubah menjadi Google Doc asli dalam 1 klik.</p></div>';
+    html += '<div><h1>Master Template & Gaya Bahasa</h1><p class="page-desc">Kelola 12 template bawaan (termasuk Surat Dinas & 3 SK Berlampiran) atau tambah jenis surat baru tanpa coding. Ubah menjadi Google Doc asli dalam 1 klik.</p></div>';
     html += '<div class="row-actions">';
     html += '<button id="tpl-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang</button>';
     html += '<button id="tpl-add-btn" type="button" class="btn btn-primary">Tambah Template Baru</button>';
@@ -58,7 +58,7 @@ window.SIM004_MASTER_TEMPLATE = (function () {
         html += '<td class="mono"><strong>' + UI.escapeHtml(t.kode_template) + '</strong></td>';
         html += '<td><strong>' + UI.escapeHtml(t.nama_template) + '</strong><div class="field-hint">' + UI.escapeHtml(t.gaya_bahasa || '') + '</div></td>';
         html += '<td>' + UI.escapeHtml(t.kategori) + '<div class="field-hint mono">Kode: ' + UI.escapeHtml(t.kode_klasifikasi_default) + '</div></td>';
-        html += '<td><span class="status-pill status-info">' + UI.escapeHtml(t.sumber_data) + '</span><div class="field-hint">' + UI.escapeHtml(t.mode_ttd_default) + '</div></td>';
+        html += '<td><span class="status-pill status-info">' + UI.escapeHtml(t.sumber_data) + '</span><div class="field-hint">' + UI.escapeHtml((t.gaya_kepala || 'TENGAH') + ' • ' + t.mode_ttd_default) + '</div></td>';
         html += '<td>';
         if (t.gdoc_template_id) {
           html += '<a href="https://docs.google.com/document/d/' + UI.escapeHtml(t.gdoc_template_id) + '/edit" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm">Buka Google Doc</a>';
@@ -88,7 +88,8 @@ window.SIM004_MASTER_TEMPLATE = (function () {
     html += '<div class="field"><label for="t-kat">Kategori</label><select id="t-kat" name="kategori"><option value="Kepegawaian">Kepegawaian</option><option value="Kesiswaan">Kesiswaan</option><option value="Operasional">Operasional</option><option value="Keuangan">Keuangan</option><option value="Umum">Umum</option></select></div>';
     html += '<div class="field"><label for="t-klas">Kode Klasifikasi Default</label><input id="t-klas" name="kode_klasifikasi_default" type="text" placeholder="800 / 421.3 / 900"></div>';
     html += '<div class="field"><label for="t-ttd">Mode TTD Default</label><select id="t-ttd" name="mode_ttd_default"><option value="TTD_DIGITAL">TTD_DIGITAL</option><option value="TTD_BASAH">TTD_BASAH</option></select></div>';
-    html += '<div class="field"><label for="t-src">Sumber Data</label><select id="t-src" name="sumber_data"><option value="GTK">GTK (1 Guru)</option><option value="SISWA">SISWA (1 Siswa)</option><option value="MULTI_GTK">MULTI_GTK (Banyak Guru)</option><option value="MULTI_PIKET">MULTI_PIKET (Tabel Petugas)</option><option value="BANK">BANK (Surat Bank)</option><option value="MANUAL">MANUAL</option></select></div>';
+    html += '<div class="field"><label for="t-src">Sumber Data</label><select id="t-src" name="sumber_data"><option value="GTK">GTK (1 Guru)</option><option value="SISWA">SISWA (1 Siswa)</option><option value="MULTI_GTK">MULTI_GTK (Banyak Guru)</option><option value="MULTI_PIKET">MULTI_PIKET (Tabel Petugas)</option><option value="DINAS">DINAS (Surat Dinas Umum)</option><option value="MULTI_GTK_SK">MULTI_GTK_SK (SK Pembagian Tugas)</option><option value="MULTI_SPMB_SK">MULTI_SPMB_SK (SK Penetapan SPMB)</option><option value="MULTI_CUSTOM_SK">MULTI_CUSTOM_SK (SK Lampiran Dinamis)</option><option value="BANK">BANK (Surat Bank)</option><option value="MANUAL">MANUAL</option></select></div>';
+    html += '<div class="field"><label for="t-gaya-kep">Gaya Kepala Surat</label><select id="t-gaya-kep" name="gaya_kepala"><option value="TENGAH">TENGAH (Judul + Nomor Rata Tengah)</option><option value="KIRI_ATAS">KIRI_ATAS (Nomor/Sifat/Lampiran/Hal + Yth.)</option></select></div>';
     html += '<div class="field"><label for="t-gdoc">Google Doc Template ID (Opsional)</label><input id="t-gdoc" name="gdoc_template_id" type="text" class="mono" placeholder="Kosongkan untuk pakai isi body di bawah"></div>';
     html += '<div class="field"><label for="t-aktif">Status Template</label><select id="t-aktif" name="aktif"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></div>';
     html += '</div>';
@@ -115,7 +116,7 @@ window.SIM004_MASTER_TEMPLATE = (function () {
       form.reset();
       errBox.hidden = true;
       titleEl.textContent = item ? 'Edit Template Surat' : 'Tambah Template Surat Baru';
-      ['id', 'kode_template', 'nama_template', 'kategori', 'kode_klasifikasi_default', 'mode_ttd_default', 'sumber_data', 'gdoc_template_id', 'gaya_bahasa', 'isi_body_template'].forEach(function (k) {
+      ['id', 'kode_template', 'nama_template', 'kategori', 'kode_klasifikasi_default', 'mode_ttd_default', 'sumber_data', 'gaya_kepala', 'gdoc_template_id', 'gaya_bahasa', 'isi_body_template'].forEach(function (k) {
         if (form.elements[k]) form.elements[k].value = item ? (item[k] || '') : '';
       });
       if (!item) {
@@ -123,8 +124,12 @@ window.SIM004_MASTER_TEMPLATE = (function () {
         form.elements.kode_klasifikasi_default.value = '800';
         form.elements.mode_ttd_default.value = 'TTD_DIGITAL';
         form.elements.sumber_data.value = 'MANUAL';
+        form.elements.gaya_kepala.value = 'TENGAH';
         form.elements.aktif.value = 'true';
       } else {
+        if (form.elements.gaya_kepala && !form.elements.gaya_kepala.value) {
+          form.elements.gaya_kepala.value = 'TENGAH';
+        }
         form.elements.aktif.value = item.aktif === false ? 'false' : 'true';
       }
       modal.hidden = false;

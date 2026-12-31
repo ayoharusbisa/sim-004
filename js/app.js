@@ -6,6 +6,7 @@ window.SIM004_APP = (function () {
   var UI = window.SIM004_UI;
   var AUTH = window.SIM004_AUTH;
   var currentRoute = 'dashboard';
+  var deferredInstallPrompt = null;
 
   var PHASE_MAP = {
     'log-aktivitas': 'Fase 4 (Pemeliharaan & Sistem)',
@@ -28,10 +29,10 @@ window.SIM004_APP = (function () {
     'laporan': { src: './js/modules/laporan.js?v=1', global: 'SIM004_LAPORAN' },
     'cetak-buku-induk': { src: './js/modules/cetak-buku-induk.js?v=1', global: 'SIM004_CETAK_BUKU_INDUK' },
     'surat-masuk': { src: './js/modules/surat-masuk.js?v=1', global: 'SIM004_SURAT_MASUK' },
-    'surat-keluar': { src: './js/modules/generator-surat.js?v=2', global: 'SIM004_GENERATOR_SURAT' },
+    'surat-keluar': { src: './js/modules/generator-surat.js?v=3', global: 'SIM004_GENERATOR_SURAT' },
     'sppd': { src: './js/modules/sppd.js?v=1', global: 'SIM004_SPPD' },
-    'buku-agenda': { src: './js/modules/buku-agenda.js?v=2', global: 'SIM004_BUKU_AGENDA' },
-    'master-template': { src: './js/modules/master-template.js?v=1', global: 'SIM004_MASTER_TEMPLATE' }
+    'buku-agenda': { src: './js/modules/buku-agenda.js?v=3', global: 'SIM004_BUKU_AGENDA' },
+    'master-template': { src: './js/modules/master-template.js?v=2', global: 'SIM004_MASTER_TEMPLATE' }
   };
 
   var BENDAHARA_ALLOWED_ROUTES = {
@@ -91,7 +92,7 @@ window.SIM004_APP = (function () {
   function initOptionalLoginBackground() {
     var loginView = document.getElementById('login-view');
     if (!loginView) return;
-    var candidates = ['./assets/bg-sekolah.webp', './assets/bg-sekolah.jpg'];
+    var candidates = ['./assets/bg-sekolah.jpg?v=2', './assets/bg-sekolah.webp'];
     var tryIndex = function (idx) {
       if (idx >= candidates.length) return;
       var probe = new Image();
@@ -239,10 +240,70 @@ window.SIM004_APP = (function () {
     }
   }
 
+  function openPwaGuideModal() {
+    var modal = document.getElementById('pwa-install-modal');
+    if (modal) modal.hidden = false;
+  }
+
+  function closePwaGuideModal() {
+    var modal = document.getElementById('pwa-install-modal');
+    if (modal) modal.hidden = true;
+  }
+
+  async function handlePwaInstallClick() {
+    UI.closeMobileSidebar();
+    if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) {
+      UI.showToast('Aplikasi SIM-004 sudah terinstal di perangkat ini.', 'ok');
+      return;
+    }
+    if (deferredInstallPrompt) {
+      try {
+        deferredInstallPrompt.prompt();
+        var choice = await deferredInstallPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          UI.showToast('SIM-004 sedang dipasang ke perangkat Anda.', 'ok');
+        }
+      } catch (e) {
+        openPwaGuideModal();
+      } finally {
+        deferredInstallPrompt = null;
+      }
+      return;
+    }
+    openPwaGuideModal();
+  }
+
   function bindGlobalEvents() {
     UI.applyTheme(UI.getTheme());
     UI.updateConnectionStatus();
     initOptionalLoginBackground();
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredInstallPrompt = null;
+      UI.showToast('SIM-004 berhasil dipasang sebagai aplikasi!', 'ok');
+    });
+
+    var loginPwaBtn = document.getElementById('login-pwa-install-btn');
+    if (loginPwaBtn) loginPwaBtn.addEventListener('click', handlePwaInstallClick);
+
+    var sidebarPwaBtn = document.getElementById('sidebar-pwa-install-btn');
+    if (sidebarPwaBtn) sidebarPwaBtn.addEventListener('click', handlePwaInstallClick);
+
+    var pwaModal = document.getElementById('pwa-install-modal');
+    var closePwaBtn = document.getElementById('close-pwa-modal-btn');
+    var okPwaBtn = document.getElementById('ok-pwa-modal-btn');
+    if (closePwaBtn) closePwaBtn.addEventListener('click', closePwaGuideModal);
+    if (okPwaBtn) okPwaBtn.addEventListener('click', closePwaGuideModal);
+    if (pwaModal) {
+      pwaModal.addEventListener('click', function (e) {
+        if (e.target === pwaModal) closePwaGuideModal();
+      });
+    }
 
     window.addEventListener('online', UI.updateConnectionStatus);
     window.addEventListener('offline', UI.updateConnectionStatus);
@@ -285,6 +346,7 @@ window.SIM004_APP = (function () {
         UI.closeMobileSidebar();
         closeUserDropdown();
         closeChangePasswordModal();
+        closePwaGuideModal();
         document.querySelectorAll('#main-content .modal-backdrop').forEach(function (m) {
           if (!m.hidden) m.hidden = true;
         });

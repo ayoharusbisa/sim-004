@@ -169,7 +169,7 @@ window.SIM004_BUKU_AGENDA = (function () {
     html += '<button id="ag-arsip-close" type="button" class="btn btn-ghost icon-btn" aria-label="Tutup modal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>';
     html += '<form id="ag-arsip-form" class="modal-body stack-md" novalidate>';
     html += '<div class="form-grid-2">';
-    html += '<div class="field"><label for="ar-no">Nomor Surat Lengkap</label><input id="ar-no" name="nomor_surat_lengkap" type="text" placeholder="421.3/012/SMPN-004/III/2025" required></div>';
+    html += '<div class="field"><label for="ar-no">Nomor Surat Lengkap</label><input id="ar-no" name="nomor_surat_lengkap" type="text" placeholder="421.3/012/SMPN.004-SL/III/2025" required></div>';
     html += '<div class="field"><label for="ar-tgl">Tanggal Surat</label><input id="ar-tgl" name="tanggal_surat" type="date" required></div>';
     html += '<div class="field"><label for="ar-kode">Kode Klasifikasi</label><input id="ar-kode" name="kode_klasifikasi" type="text" placeholder="421.3 / 800 / 900"></div>';
     html += '<div class="field"><label for="ar-urut">Nomor Urut (angka, opsional)</label><input id="ar-urut" name="nomor_urut" type="number" min="0"></div>';

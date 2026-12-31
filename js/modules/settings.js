@@ -48,6 +48,12 @@ window.SIM004_SETTINGS = (function () {
     var lebarPx = Number(cfg.ttd_lebar_px || 160);
     var offsetX = Number(cfg.ttd_offset_x || 0);
     var offsetY = Number(cfg.ttd_offset_y || 0);
+    var kopBaris1 = cfg.kop_baris_1 || 'PEMERINTAH KABUPATEN HUMBANG HASUNDUTAN';
+    var kopBaris2 = cfg.kop_baris_2 || 'UPT SMP NEGERI 004 SILAGALAGA';
+    var kopAlamat = cfg.kop_alamat || 'Jalan Gereja, Desa Silagalaga, Kec. Doloksanggul, Humbang Hasundutan, Sumatera Utara, 22457';
+    var kopPosEl = cfg.kop_pos_el || 'Pos el: smpnegerisilagalaga@gmail.com';
+    var kopLogoPreview = (res && res.kopLogoPreview) || '';
+    var kopGambarJadiPreview = (res && res.kopGambarJadiPreview) || '';
 
     var html = '<div class="form-container stack-lg">';
 
@@ -71,6 +77,60 @@ window.SIM004_SETTINGS = (function () {
     html += '</div>';
     html += '<div class="field"><label for="cfg-alamat">Alamat Sekolah</label><input id="cfg-alamat" name="alamat_sekolah" type="text" value="' + UI.escapeHtml(cfg.alamat_sekolah || '') + '"></div>';
     html += '<div class="field"><label for="cfg-prompt-gaya">Acuan Gaya Bahasa AI (System Prompt)</label><textarea id="cfg-prompt-gaya" name="system_prompt_gaya">' + UI.escapeHtml(cfg.system_prompt_gaya || '') + '</textarea></div>';
+    html += '</section>';
+
+    // Kop Surat Resmi & Upload Logo Pemkab
+    html += '<section class="card stack-md">';
+    html += '<h2>Kop Surat Resmi</h2>';
+    html += '<p class="field-hint">Digunakan terpusat di seluruh PDF Surat Keluar, Surat Tugas, SK, SPPD, dan Buku Induk Siswa. File logo & gambar kop disimpan <strong>privat</strong> di Google Drive sekolah.</p>';
+
+    html += '<div class="form-grid-2">';
+    html += '<div class="field">';
+    html += '<label for="kop-logo-input">Logo Pemkab Humbang Hasundutan (PNG/JPG, maks 2 MB)</label>';
+    html += '<input id="kop-logo-input" type="file" accept="image/png,image/jpeg">';
+    html += '<div class="row-actions">';
+    html += '<span id="kop-logo-status" class="field-hint">' + (cfg.kop_logo_pemkab_file_id ? 'Tersimpan privat (' + UI.escapeHtml(cfg.kop_logo_pemkab_file_id.slice(0, 10)) + '...)' : 'Belum ada logo Pemkab diunggah.') + '</span>';
+    html += '<button id="kop-logo-clear-btn" type="button" class="btn btn-ghost btn-sm"' + (cfg.kop_logo_pemkab_file_id ? '' : ' hidden') + '>Hapus Logo</button>';
+    html += '</div></div>';
+
+    html += '<div class="field">';
+    html += '<label for="kop-jadi-input">Gambar Kop Jadi (PNG/JPG, Opsional)</label>';
+    html += '<input id="kop-jadi-input" type="file" accept="image/png,image/jpeg">';
+    html += '<div class="row-actions">';
+    html += '<span id="kop-jadi-status" class="field-hint">' + (cfg.kop_gambar_jadi_file_id ? 'Aktif — menggantikan kop tabel (' + UI.escapeHtml(cfg.kop_gambar_jadi_file_id.slice(0, 10)) + '...)' : 'Opsional: kosongkan untuk memakai kop teks + logo Pemkab.') + '</span>';
+    html += '<button id="kop-jadi-clear-btn" type="button" class="btn btn-ghost btn-sm"' + (cfg.kop_gambar_jadi_file_id ? '' : ' hidden') + '>Hapus Gambar Kop</button>';
+    html += '</div></div>';
+    html += '</div>';
+
+    html += '<div class="form-grid-2">';
+    html += fieldInput('cfg-kop-b1', 'kop_baris_1', 'Baris 1 Kop (Bold Kapital 13–14pt)', kopBaris1);
+    html += fieldInput('cfg-kop-b2', 'kop_baris_2', 'Baris 2 Kop (Bold Kapital 15–16pt)', kopBaris2);
+    html += '</div>';
+    html += fieldInput('cfg-kop-alamat', 'kop_alamat', 'Alamat Kop (Reguler 9–10pt)', kopAlamat);
+    html += fieldInput('cfg-kop-posel', 'kop_pos_el', 'Pos el / Kontak Kop (Reguler 9–10pt)', kopPosEl);
+
+    html += '<div class="stack-sm">';
+    html += '<span class="field-hint">Pratinjau Kop Surat Resmi</span>';
+    html += '<div class="kop-preview-card">';
+    html += '<div id="kop-preview-full-wrap"' + (kopGambarJadiPreview ? '' : ' hidden') + '>';
+    html += '<img id="kop-preview-full-img" src="' + UI.escapeHtml(kopGambarJadiPreview) + '" alt="Pratinjau Gambar Kop Jadi" style="width:100%;height:auto;display:block;">';
+    html += '</div>';
+    html += '<div id="kop-preview-table-wrap" class="kop-preview-grid"' + (kopGambarJadiPreview ? ' hidden' : '') + '>';
+    html += '<div>';
+    if (kopLogoPreview) {
+      html += '<img id="kop-preview-logo-img" class="kop-preview-logo" src="' + UI.escapeHtml(kopLogoPreview) + '" alt="Logo Pemkab">';
+      html += '<div id="kop-preview-logo-ph" class="kop-preview-logo-placeholder" hidden>Logo Pemkab</div>';
+    } else {
+      html += '<img id="kop-preview-logo-img" class="kop-preview-logo" src="" alt="Logo Pemkab" hidden>';
+      html += '<div id="kop-preview-logo-ph" class="kop-preview-logo-placeholder">Logo Pemkab</div>';
+    }
+    html += '</div>';
+    html += '<div class="kop-preview-text">';
+    html += '<div id="kop-prev-b1" class="kop-preview-b1">' + UI.escapeHtml(kopBaris1) + '</div>';
+    html += '<div id="kop-prev-b2" class="kop-preview-b2">' + UI.escapeHtml(kopBaris2) + '</div>';
+    html += '<div id="kop-prev-alamat" class="kop-preview-meta">' + UI.escapeHtml(kopAlamat) + '</div>';
+    html += '<div id="kop-prev-posel" class="kop-preview-meta">' + UI.escapeHtml(kopPosEl) + '</div>';
+    html += '</div></div></div></div>';
     html += '</section>';
 
     // Data Bank & Bendahara (Keuangan / Surat Bank)
@@ -295,6 +355,150 @@ window.SIM004_SETTINGS = (function () {
       }
     });
     updatePreviewTransform(container);
+
+    // Live pratinjau teks Kop Surat Resmi
+    [
+      ['#cfg-kop-b1', '#kop-prev-b1'],
+      ['#cfg-kop-b2', '#kop-prev-b2'],
+      ['#cfg-kop-alamat', '#kop-prev-alamat'],
+      ['#cfg-kop-posel', '#kop-prev-posel']
+    ].forEach(function (pair) {
+      var inp = container.querySelector(pair[0]);
+      var tgt = container.querySelector(pair[1]);
+      if (inp && tgt) {
+        inp.addEventListener('input', function () {
+          tgt.textContent = inp.value;
+        });
+      }
+    });
+
+    // Unggah Logo Pemkab
+    var kopLogoInput = container.querySelector('#kop-logo-input');
+    var kopLogoClearBtn = container.querySelector('#kop-logo-clear-btn');
+    if (kopLogoInput) {
+      kopLogoInput.addEventListener('change', function () {
+        var file = kopLogoInput.files && kopLogoInput.files[0];
+        if (!file) return;
+        if (['image/png', 'image/jpeg'].indexOf(file.type) === -1) {
+          UI.showToast('Logo Pemkab harus berformat PNG atau JPG.', 'danger');
+          kopLogoInput.value = '';
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          UI.showToast('Ukuran file logo maksimal 2 MB.', 'danger');
+          kopLogoInput.value = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = async function () {
+          var dataUrl = String(reader.result || '');
+          try {
+            UI.showToast('Mengunggah Logo Pemkab ke Drive privat...', 'ok');
+            var upRes = await window.SIM004_API.post('settings.uploadKopLogo', {
+              base64: dataUrl,
+              mimeType: file.type,
+              fileName: file.name
+            });
+            var img = container.querySelector('#kop-preview-logo-img');
+            var ph = container.querySelector('#kop-preview-logo-ph');
+            var st = container.querySelector('#kop-logo-status');
+            if (img) { img.src = upRes.preview_data_url || dataUrl; img.hidden = false; }
+            if (ph) ph.hidden = true;
+            if (st) st.textContent = 'Tersimpan privat (' + String(upRes.file_id || '').slice(0, 10) + '...)';
+            if (kopLogoClearBtn) kopLogoClearBtn.hidden = false;
+            UI.showToast('Logo Pemkab berhasil diunggah ke Drive privat.', 'ok');
+          } catch (err) {
+            UI.showToast(err.message || 'Gagal mengunggah Logo Pemkab.', 'danger');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (kopLogoClearBtn) {
+      kopLogoClearBtn.addEventListener('click', async function () {
+        if (!window.confirm('Hapus Logo Pemkab dari kop surat?')) return;
+        try {
+          await window.SIM004_API.post('settings.clearKopAsset', { configKey: 'kop_logo_pemkab_file_id' });
+          var img = container.querySelector('#kop-preview-logo-img');
+          var ph = container.querySelector('#kop-preview-logo-ph');
+          var st = container.querySelector('#kop-logo-status');
+          if (img) { img.src = ''; img.hidden = true; }
+          if (ph) ph.hidden = false;
+          if (st) st.textContent = 'Belum ada logo Pemkab diunggah.';
+          kopLogoClearBtn.hidden = true;
+          if (kopLogoInput) kopLogoInput.value = '';
+          UI.showToast('Tautan Logo Pemkab dihapus.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal menghapus logo.', 'danger');
+        }
+      });
+    }
+
+    // Unggah Gambar Kop Jadi (opsional)
+    var kopJadiInput = container.querySelector('#kop-jadi-input');
+    var kopJadiClearBtn = container.querySelector('#kop-jadi-clear-btn');
+    if (kopJadiInput) {
+      kopJadiInput.addEventListener('change', function () {
+        var file = kopJadiInput.files && kopJadiInput.files[0];
+        if (!file) return;
+        if (['image/png', 'image/jpeg'].indexOf(file.type) === -1) {
+          UI.showToast('Gambar kop jadi harus berformat PNG atau JPG.', 'danger');
+          kopJadiInput.value = '';
+          return;
+        }
+        if (file.size > 2 * 1024 * 1024) {
+          UI.showToast('Ukuran gambar kop jadi maksimal 2 MB.', 'danger');
+          kopJadiInput.value = '';
+          return;
+        }
+        var reader = new FileReader();
+        reader.onload = async function () {
+          var dataUrl = String(reader.result || '');
+          try {
+            UI.showToast('Mengunggah Gambar Kop Jadi ke Drive privat...', 'ok');
+            var upRes = await window.SIM004_API.post('settings.uploadKopGambarJadi', {
+              base64: dataUrl,
+              mimeType: file.type,
+              fileName: file.name
+            });
+            var fullWrap = container.querySelector('#kop-preview-full-wrap');
+            var tblWrap = container.querySelector('#kop-preview-table-wrap');
+            var fullImg = container.querySelector('#kop-preview-full-img');
+            var st = container.querySelector('#kop-jadi-status');
+            if (fullImg) fullImg.src = upRes.preview_data_url || dataUrl;
+            if (fullWrap) fullWrap.hidden = false;
+            if (tblWrap) tblWrap.hidden = true;
+            if (st) st.textContent = 'Aktif — menggantikan kop tabel (' + String(upRes.file_id || '').slice(0, 10) + '...)';
+            if (kopJadiClearBtn) kopJadiClearBtn.hidden = false;
+            UI.showToast('Gambar Kop Jadi berhasil diunggah.', 'ok');
+          } catch (err) {
+            UI.showToast(err.message || 'Gagal mengunggah gambar kop jadi.', 'danger');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    if (kopJadiClearBtn) {
+      kopJadiClearBtn.addEventListener('click', async function () {
+        if (!window.confirm('Hapus Gambar Kop Jadi dan kembali ke kop teks + logo Pemkab?')) return;
+        try {
+          await window.SIM004_API.post('settings.clearKopAsset', { configKey: 'kop_gambar_jadi_file_id' });
+          var fullWrap = container.querySelector('#kop-preview-full-wrap');
+          var tblWrap = container.querySelector('#kop-preview-table-wrap');
+          var fullImg = container.querySelector('#kop-preview-full-img');
+          var st = container.querySelector('#kop-jadi-status');
+          if (fullImg) fullImg.src = '';
+          if (fullWrap) fullWrap.hidden = true;
+          if (tblWrap) tblWrap.hidden = false;
+          if (st) st.textContent = 'Opsional: kosongkan untuk memakai kop teks + logo Pemkab.';
+          kopJadiClearBtn.hidden = true;
+          if (kopJadiInput) kopJadiInput.value = '';
+          UI.showToast('Kembali menggunakan kop tabel + logo Pemkab.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal menghapus gambar kop.', 'danger');
+        }
+      });
+    }
 
     // Unggah PNG TTD + Stempel
     if (fileInput) {

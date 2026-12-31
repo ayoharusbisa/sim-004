@@ -392,10 +392,10 @@ p {
 .login-screen.has-bg-image {
   background-color: #161A20;
   background-image:
-    linear-gradient(rgba(15, 18, 24, 0.65), rgba(15, 18, 24, 0.68)),
-    var(--login-bg-url, url('../assets/bg-sekolah.webp'));
+    linear-gradient(rgba(15, 18, 24, 0.46), rgba(15, 18, 24, 0.50)),
+    var(--login-bg-url, url('../assets/bg-sekolah.jpg'));
   background-size: cover;
-  background-position: center;
+  background-position: center bottom;
   background-repeat: no-repeat;
 }
 
@@ -419,6 +419,8 @@ p {
 }
 
 .login-logo {
+  width: 64px;
+  height: 64px;
   flex-shrink: 0;
   object-fit: contain;
   border-radius: var(--radius-md);
@@ -460,6 +462,8 @@ p {
 
 .login-footer {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   justify-content: center;
   border-top: 1px solid var(--border-hairline);
   padding-top: 12px;
@@ -485,8 +489,8 @@ p {
 }
 
 .sidebar-header {
-  height: 48px;
-  padding: 0 12px;
+  min-height: 62px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -502,6 +506,8 @@ p {
 }
 
 .sidebar-logo {
+  width: 44px;
+  height: 44px;
   flex-shrink: 0;
   object-fit: contain;
   border-radius: var(--radius-sm);
@@ -528,15 +534,19 @@ p {
 }
 
 .sidebar-nav {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
-  padding: 10px 8px;
+  overflow-x: hidden;
+  padding: 10px 8px 16px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  -webkit-overflow-scrolling: touch;
 }
 
 .nav-dashboard-btn {
+  flex-shrink: 0;
   justify-content: flex-start;
   gap: 10px;
   font-size: 14.5px;
@@ -556,18 +566,22 @@ p {
 .nav-group {
   display: flex;
   flex-direction: column;
+  flex-shrink: 0;
   border-radius: var(--radius-md);
-  overflow: hidden;
   border: 1px solid var(--border-hairline);
+  overflow: visible;
+  max-height: none;
 }
 
 .nav-group-toggle {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   padding: 9px 12px;
   border: none;
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
   background: var(--grp-sistem-head-bg);
   color: var(--grp-sistem-head-text);
   font-family: var(--font-sans);
@@ -577,6 +591,10 @@ p {
   cursor: pointer;
   text-align: left;
   transition: filter 140ms ease;
+}
+
+.nav-group.is-collapsed .nav-group-toggle {
+  border-radius: calc(var(--radius-md) - 1px);
 }
 
 .nav-group-toggle:hover {
@@ -597,14 +615,19 @@ p {
 }
 
 .nav-group-items {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 6px 6px 6px 14px;
   background-color: var(--grp-sistem-body-bg);
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+  overflow: visible;
+  max-height: none;
 }
 
 .nav-group-items .nav-item {
+  flex-shrink: 0;
   font-size: 13px;
   font-weight: 500;
   padding: 7px 10px;
@@ -1134,6 +1157,84 @@ img.ttd-preview-img,
 .toast-ok { border-left: 3px solid var(--status-ok-text); }
 .toast-warn { border-left: 3px solid var(--status-warn-text); }
 .toast-danger { border-left: 3px solid var(--status-danger-text); }
+
+/* Kop Surat Resmi Preview di Pengaturan */
+.kop-preview-card {
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: #FFFFFF;
+  color: #111111;
+  padding: 16px 20px;
+  font-family: "Times New Roman", Georgia, serif;
+}
+
+.kop-preview-grid {
+  display: grid;
+  grid-template-columns: 74px 1fr;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 8px;
+  border-bottom: 3px double #111111;
+}
+
+.kop-preview-logo {
+  width: 68px;
+  height: 76px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto;
+}
+
+.kop-preview-logo-placeholder {
+  width: 64px;
+  height: 72px;
+  border: 1px dashed #9B9A97;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 10px;
+  font-family: var(--font-sans);
+  color: #6B6860;
+  margin: 0 auto;
+  padding: 4px;
+}
+
+.kop-preview-text {
+  text-align: center;
+  line-height: 1.25;
+}
+
+.kop-preview-b1 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kop-preview-b2 {
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kop-preview-meta {
+  font-size: 10px;
+  font-weight: 400;
+  margin-top: 2px;
+}
+
+.sidebar-pwa-btn {
+  justify-content: flex-start;
+  gap: 8px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.sidebar-pwa-btn:hover {
+  background-color: var(--accent-soft);
+  color: var(--accent-hover);
+}
 
 /* Modal Dialog */
 .modal-backdrop {

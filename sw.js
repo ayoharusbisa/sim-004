@@ -1,16 +1,20 @@
-const CACHE_NAME = 'sim004-shell-v3.1-paket-b2';
+const CACHE_NAME = 'sim004-shell-v3.2-paket-c1';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './css/styles.css?v=6',
+  './assets/logo-sekolah.png?v=2',
+  './assets/icon-192.png',
+  './assets/icon-512.png',
+  './assets/bg-sekolah.jpg',
+  './css/styles.css?v=7',
   './js/config.js',
   './js/api.js',
   './js/ui.js?v=5',
   './js/auth.js',
   './js/modules/dashboard.js?v=5',
-  './js/modules/settings.js?v=3',
+  './js/modules/settings.js?v=4',
   './js/modules/users.js?v=2',
   './js/modules/tahun-pelajaran.js?v=1',
   './js/modules/kelas.js?v=1',
@@ -27,11 +31,11 @@ const SHELL_ASSETS = [
   './js/modules/laporan.js?v=1',
   './js/modules/cetak-buku-induk.js?v=1',
   './js/modules/surat-masuk.js?v=1',
-  './js/modules/generator-surat.js?v=2',
+  './js/modules/generator-surat.js?v=3',
   './js/modules/sppd.js?v=1',
-  './js/modules/buku-agenda.js?v=2',
-  './js/modules/master-template.js?v=1',
-  './js/app.js?v=8'
+  './js/modules/buku-agenda.js?v=3',
+  './js/modules/master-template.js?v=2',
+  './js/app.js?v=9'
 ];
 
 self.addEventListener('install', (event) => {

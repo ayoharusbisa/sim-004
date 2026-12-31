@@ -21,7 +21,7 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="./css/styles.css?v=6">
+  <link rel="stylesheet" href="./css/styles.css?v=7">
 </head>
 <body>
   <!-- Layar Masuk (Login) -->
@@ -29,10 +29,10 @@
     <div class="login-card">
       <div class="login-brand">
         <img
-          src="./assets/logo-sekolah.png"
+          src="./assets/logo-sekolah.png?v=2"
           alt="Logo UPT SMP Negeri 004 Silagalaga"
-          width="44"
-          height="44"
+          width="64"
+          height="64"
           class="login-logo"
           onerror="this.onerror=null;this.src='./icon.svg';"
         >
@@ -80,6 +80,12 @@
       </form>
 
       <div class="login-footer">
+        <button id="login-pwa-install-btn" type="button" class="btn btn-secondary btn-sm">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          Instal Aplikasi (PWA)
+        </button>
         <button id="login-theme-toggle" type="button" class="btn btn-ghost btn-sm">
           Ganti Mode Tampilan
         </button>
@@ -117,10 +123,10 @@
       <div class="sidebar-header">
         <div class="sidebar-brand">
           <img
-            src="./assets/logo-sekolah.png"
+            src="./assets/logo-sekolah.png?v=2"
             alt="Logo Sekolah"
-            width="28"
-            height="28"
+            width="44"
+            height="44"
             class="sidebar-logo"
             onerror="this.onerror=null;this.src='./icon.svg';"
           >
@@ -139,6 +145,12 @@
       <nav id="sidebar-nav" class="sidebar-nav" aria-label="Daftar Menu 23 Modul"></nav>
 
       <div class="sidebar-footer">
+        <button id="sidebar-pwa-install-btn" type="button" class="nav-item sidebar-pwa-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+          <span class="nav-label">Instal Aplikasi (PWA)</span>
+        </button>
         <button id="sidebar-change-pw-btn" type="button" class="nav-item">
           <span class="nav-label">Ganti Password</span>
         </button>
@@ -248,6 +260,34 @@
     </div>
   </div>
 
+  <!-- Modal Panduan Instalasi PWA -->
+  <div id="pwa-install-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pwa-install-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h2 id="pwa-install-title">Instal Aplikasi SIM-004 (PWA)</h2>
+        <button id="close-pwa-modal-btn" type="button" class="btn btn-ghost icon-btn" aria-label="Tutup modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="modal-body stack-md">
+        <p>Jika jendela instalasi otomatis belum muncul (misalnya browser sedang cooldown atau belum mendukung prompt langsung), silakan instal manual dengan langkah singkat berikut:</p>
+        <div class="inline-alert inline-alert-ok stack-sm">
+          <div><strong>Android / Desktop Chrome / Edge:</strong></div>
+          <div>Ketuk menu <strong>titik tiga (⋮)</strong> di pojok kanan atas browser &rarr; pilih <strong>Instal aplikasi</strong> atau <strong>Tambahkan ke Layar Utama</strong>.</div>
+        </div>
+        <div class="inline-alert inline-alert-warn stack-sm">
+          <div><strong>iPhone / iPad (Safari):</strong></div>
+          <div>Ketuk ikon <strong>Bagikan (Share)</strong> &rarr; pilih <strong>Tambahkan ke Layar Utama (Add to Home Screen)</strong>.</div>
+        </div>
+        <div class="modal-footer">
+          <button id="ok-pwa-modal-btn" type="button" class="btn btn-primary">Mengerti</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
@@ -256,8 +296,8 @@
   <script src="./js/ui.js?v=5"></script>
   <script src="./js/auth.js"></script>
   <script src="./js/modules/dashboard.js?v=5"></script>
-  <script src="./js/modules/settings.js?v=3"></script>
+  <script src="./js/modules/settings.js?v=4"></script>
   <script src="./js/modules/users.js?v=2"></script>
-  <script src="./js/app.js?v=8"></script>
+  <script src="./js/app.js?v=9"></script>
 </body>
 </html>
