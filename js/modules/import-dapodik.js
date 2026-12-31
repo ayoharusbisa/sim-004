@@ -44,26 +44,30 @@ window.SIM004_IMPORT_DAPODIK = (function () {
       { key: 'wali_penghasilan', label: 'Wali: Penghasilan', groupHint: 'wali', hints: ['penghasilan'] }
     ],
     gtk: [
-      { key: 'nama_lengkap', label: 'Nama Lengkap GTK (Wajib)', required: true, hints: ['nama lengkap', 'nama ptk', 'nama gtk', 'nama'] },
-      { key: 'nip', label: 'NIP', hints: ['nip'] },
-      { key: 'nuptk', label: 'NUPTK', hints: ['nuptk'] },
+      { key: 'nama_lengkap', label: 'Nama Lengkap GTK (Wajib)', required: true, hints: ['nama ptk', 'nama lengkap', 'nama gtk', 'nama'] },
+      { key: 'nip', label: 'NIP / NIPPPK', hints: ['nip/nipppk', 'nipppk', 'nip'] },
+      { key: 'nuptk', label: 'NUPTK', hints: ['nomor nuptk', 'nuptk'] },
       { key: 'nik', label: 'NIK', hints: ['nik'] },
-      { key: 'jk', label: 'Jenis Kelamin (L/P)', hints: ['jk', 'jenis kelamin', 'l/p'] },
+      { key: 'jk', label: 'Jenis Kelamin (L/P)', hints: ['jenis kelamin', 'jk', 'l/p'] },
       { key: 'tempat_lahir', label: 'Tempat Lahir', hints: ['tempat lahir'] },
       { key: 'tanggal_lahir', label: 'Tanggal Lahir', hints: ['tanggal lahir', 'tgl lahir'] },
-      { key: 'status_kepegawaian', label: 'Status Kepegawaian (PNS/PPPK/Honorer)', hints: ['status kepegawaian', 'kepegawaian'] },
-      { key: 'jenis_ptk', label: 'Jenis PTK', hints: ['jenis ptk'] },
-      { key: 'mapel_ampu', label: 'Mapel Diampu / Bidang Studi', hints: ['mapel', 'mata pelajaran', 'bidang studi', 'mengajar'] },
-      { key: 'pangkat_golongan', label: 'Pangkat / Golongan', hints: ['pangkat', 'golongan', 'pangkat/golongan'] },
+      { key: 'status_kepegawaian', label: 'Status Kepegawaian (PNS/PPPK/Non ASN)', hints: ['status kepegawaian', 'kepegawaian'] },
+      { key: 'jenis_ptk', label: 'Jabatan / Jenis PTK', hints: ['jabatan', 'jenis ptk'] },
+      { key: 'kualifikasi_pendidikan', label: 'Kualifikasi Pendidikan', hints: ['kualifikasi pendidikan', 'kualifikasi', 'pendidikan'] },
+      { key: 'jurusan', label: 'Jurusan', hints: ['jurusan', 'prodi'] },
+      { key: 'mapel_ampu', label: 'Pembagian Tugas / Mapel Diampu', hints: ['pembagian tugas', 'mapel', 'mata pelajaran', 'bidang studi', 'mengajar'] },
+      { key: 'pangkat_golongan', label: 'Pangkat / Golongan', hints: ['pangkat/golongan', 'pangkat', 'golongan'] },
       { key: 'tmt_pangkat', label: 'TMT Pangkat', hints: ['tmt pangkat'] },
       { key: 'mkg_tahun', label: 'MKG (Tahun)', hints: ['mkg tahun', 'masa kerja tahun'] },
       { key: 'mkg_bulan', label: 'MKG (Bulan)', hints: ['mkg bulan', 'masa kerja bulan'] },
       { key: 'gaji_pokok_terakhir', label: 'Gaji Pokok Terakhir', hints: ['gaji pokok', 'gaji'] },
       { key: 'tmt_kgb_terakhir', label: 'TMT KGB Terakhir', hints: ['tmt kgb', 'kgb'] },
-      { key: 'jabatan_tugas_tambahan', label: 'Jabatan / Tugas Tambahan', hints: ['tugas tambahan', 'jabatan'] },
-      { key: 'beban_jam_mengajar', label: 'Beban Jam Mengajar (JP)', hints: ['jam mengajar', 'total jjm', 'jjm', 'beban jam'] },
-      { key: 'no_hp', label: 'No. HP', hints: ['hp', 'no hp', 'telepon'] },
-      { key: 'email', label: 'Email', hints: ['email', 'surel'] }
+      { key: 'jabatan_tugas_tambahan', label: 'Tugas Tambahan 1', hints: ['tugas tambahan 1', 'tugas tambahan', 'jabatan_tugas_tambahan'] },
+      { key: 'tugas_tambahan_2', label: 'Tugas Tambahan 2', hints: ['tugas tambahan 2', 'tugas_tambahan_2'] },
+      { key: 'beban_jam_mengajar', label: 'Jumlah Jam Pelajaran (JP)', hints: ['jumlah jam pelajaran', 'jam mengajar', 'total jjm', 'jjm', 'beban jam'] },
+      { key: 'status_serdik', label: 'Status Serdik / PPG', hints: ['status serdik', 'serdik', 'ppg'] },
+      { key: 'no_hp', label: 'No. HP Aktif', hints: ['nomor hp aktif', 'no_hp', 'no hp', 'hp', 'telepon'] },
+      { key: 'email', label: 'Akun Belajar.id / Email', hints: ['akun belajar.id', 'belajar.id', 'email', 'surel'] }
     ]
   };
 
@@ -138,9 +142,9 @@ window.SIM004_IMPORT_DAPODIK = (function () {
       if (!grid[m.s.r]) continue;
       var val = grid[m.s.r][m.s.c];
       if (val === undefined || val === '') continue;
-      // Sebarkan hanya untuk baris header (10 baris teratas) agar merged header Dapodik terbaca penuh
-      if (m.s.r < 10) {
-        for (var r = m.s.r; r <= Math.min(m.e.r, 9); r++) {
+      // Sebarkan hanya untuk baris header (15 baris teratas) agar merged header Dapodik/Dinas terbaca penuh
+      if (m.s.r < 15) {
+        for (var r = m.s.r; r <= Math.min(m.e.r, 14); r++) {
           if (!grid[r]) grid[r] = [];
           for (var c = m.s.c; c <= m.e.c; c++) {
             if (!grid[r][c]) grid[r][c] = val;
@@ -154,11 +158,11 @@ window.SIM004_IMPORT_DAPODIK = (function () {
   function detectBestHeaderRow(grid, tab) {
     var keywords = tab === 'siswa'
       ? ['nama', 'nisn', 'nipd', 'nik', 'jk', 'tempat lahir', 'tanggal lahir', 'rombel', 'agama']
-      : ['nama', 'nip', 'nuptk', 'nik', 'jk', 'jenis ptk', 'status kepegawaian', 'tempat lahir'];
+      : ['nama ptk', 'nama', 'nip', 'nuptk', 'nik', 'jenis kelamin', 'jk', 'jabatan', 'status kepegawaian', 'tempat lahir', 'pembagian tugas', 'status serdik'];
 
     var bestRow = 1;
     var bestScore = -1;
-    var limit = Math.min(grid.length, 10);
+    var limit = Math.min(grid.length, 15);
 
     for (var r = 0; r < limit; r++) {
       var row = grid[r] || [];
@@ -364,7 +368,8 @@ window.SIM004_IMPORT_DAPODIK = (function () {
           'nama_lengkap', 'nip', 'nuptk', 'nik', 'jk', 'tempat_lahir', 'tanggal_lahir',
           'status_kepegawaian', 'jenis_ptk', 'mapel_ampu', 'pangkat_golongan', 'tmt_pangkat',
           'mkg_tahun', 'mkg_bulan', 'gaji_pokok_terakhir', 'tmt_kgb_terakhir',
-          'jabatan_tugas_tambahan', 'beban_jam_mengajar', 'no_hp', 'email'
+          'jabatan_tugas_tambahan', 'beban_jam_mengajar', 'no_hp', 'email',
+          'kualifikasi_pendidikan', 'jurusan', 'tugas_tambahan_2', 'status_serdik'
         ];
         gtkKeys.forEach(function (k) { payload[k] = cellAt(row, k); });
 
@@ -423,11 +428,16 @@ window.SIM004_IMPORT_DAPODIK = (function () {
       html += '<div class="inline-alert inline-alert-danger">' + UI.escapeHtml(state.xlsxError) + '</div>';
     }
 
-    // 2 Tab Impor
-    html += '<div class="tab-bar" role="tablist">';
+    // 2 Tab Impor + Tombol Borongan Template & Edit Massal
+    html += '<div class="card-header">';
+    html += '<div class="tab-bar" role="tablist" style="border-bottom:none;padding-bottom:0;">';
     html += '<button type="button" class="tab-btn' + (state.tab === 'siswa' ? ' is-active' : '') + '" data-imp-tab="siswa" role="tab" aria-selected="' + (state.tab === 'siswa') + '">Peserta Didik (+ Ayah/Ibu/Wali)</button>';
     html += '<button type="button" class="tab-btn' + (state.tab === 'gtk' ? ' is-active' : '') + '" data-imp-tab="gtk" role="tab" aria-selected="' + (state.tab === 'gtk') + '">PTK / GTK</button>';
     html += '</div>';
+    html += '<div class="row-actions">';
+    html += '<button id="imp-dl-tpl" type="button" class="btn btn-secondary btn-sm">Unduh Template Excel (.xlsx)</button>';
+    html += '<button id="imp-export-edit" type="button" class="btn btn-secondary btn-sm">Ekspor Excel untuk Edit Massal (.xlsx)</button>';
+    html += '</div></div>';
 
     // Langkah 1: Unggah Excel & Pilih Baris Header
     html += '<section class="card stack-md">';
@@ -442,18 +452,16 @@ window.SIM004_IMPORT_DAPODIK = (function () {
 
     if (state.workbook) {
       html += '<div class="filter-bar">';
-      if (state.sheetNames.length > 1) {
-        html += '<div class="field"><label for="imp-sheet">Pilih Sheet</label><select id="imp-sheet">';
-        state.sheetNames.forEach(function (sn) {
-          html += '<option value="' + UI.escapeHtml(sn) + '"' + (sn === state.sheetName ? ' selected' : '') + '>' + UI.escapeHtml(sn) + '</option>';
-        });
-        html += '</select></div>';
-      }
-      html += '<div class="field"><label for="imp-header-row">Baris Header Judul Kolom (1-10)</label><select id="imp-header-row">';
-      for (var hr = 1; hr <= 10; hr++) {
+      html += '<div class="field"><label for="imp-sheet">Pilih Sheet Workbook</label><select id="imp-sheet">';
+      state.sheetNames.forEach(function (sn) {
+        html += '<option value="' + UI.escapeHtml(sn) + '"' + (sn === state.sheetName ? ' selected' : '') + '>' + UI.escapeHtml(sn) + '</option>';
+      });
+      html += '</select></div>';
+      html += '<div class="field"><label for="imp-header-row">Baris Header Judul Kolom (1-15)</label><select id="imp-header-row">';
+      for (var hr = 1; hr <= 15; hr++) {
         html += '<option value="' + hr + '"' + (state.headerRow === hr ? ' selected' : '') + '>Baris ' + hr + '</option>';
       }
-      html += '</select><span class="field-hint">Otomatis dideteksi dari baris 1-10. Ubah bila judul kolom Dapodik turun ke baris 4-6.</span></div>';
+      html += '</select><span class="field-hint">Otomatis dideteksi dari baris 1-15 (termasuk format Dinas baris 11).</span></div>';
       html += '</div>';
     }
     html += '</section>';
@@ -465,6 +473,9 @@ window.SIM004_IMPORT_DAPODIK = (function () {
       html += '<div class="card-header"><div><h2>2. Pemetaan Kolom (Column Mapping)</h2>';
       html += '<p class="field-hint">Periksa kecocokan kolom Excel dengan field SIM-004, termasuk kolom kembar Nama milik Siswa/Ayah/Ibu/Wali.</p></div>';
       html += '<div class="row-actions">';
+      if (state.tab === 'gtk') {
+        html += '<button id="imp-preset-dinas-smp" type="button" class="btn btn-primary btn-sm">Format Data Individu Guru (Baris 11)</button>';
+      }
       html += '<button id="imp-save-preset" type="button" class="btn btn-secondary btn-sm">Simpan Preset</button>';
       html += '<button id="imp-load-preset" type="button" class="btn btn-secondary btn-sm">Muat Preset</button>';
       html += '<button id="imp-auto-map" type="button" class="btn btn-ghost btn-sm">Deteksi Ulang</button>';
@@ -620,14 +631,15 @@ window.SIM004_IMPORT_DAPODIK = (function () {
             state.workbook = wb;
             state.fileName = file.name;
             state.sheetNames = wb.SheetNames || [];
-            state.sheetName = state.sheetNames[0] || '';
+            var preferredSheet = state.sheetNames.find(function (n) { return String(n).trim().toUpperCase() === 'SMP'; });
+            state.sheetName = (state.tab === 'gtk' && preferredSheet) ? preferredSheet : (state.sheetNames[0] || '');
             state.rawGrid = extractGridWithMerges(wb.Sheets[state.sheetName]);
             state.headerRow = detectBestHeaderRow(state.rawGrid, state.tab);
             state.report = null;
             state.progressPct = 0;
             buildColumnsAndGuessMapping();
             render(container);
-            UI.showToast('Berkas Excel dibaca. Baris header terdeteksi di baris ' + state.headerRow + '.', 'ok');
+            UI.showToast('Berkas Excel dibaca (sheet "' + state.sheetName + '", header baris ' + state.headerRow + ').', 'ok');
           } catch (err) {
             UI.showToast('Gagal membaca berkas Excel: ' + (err.message || 'format tidak dikenali'), 'danger');
           }
@@ -662,6 +674,125 @@ window.SIM004_IMPORT_DAPODIK = (function () {
         render(container);
       });
     });
+
+    var dlTplBtn = container.querySelector('#imp-dl-tpl');
+    if (dlTplBtn) {
+      dlTplBtn.addEventListener('click', async function () {
+        dlTplBtn.disabled = true;
+        try {
+          var sch = UI.EXCEL_SCHEMAS[state.tab];
+          var fname = state.tab === 'siswa' ? 'Template_Siswa_SIM004.xlsx' : 'Template_GTK_SIM004.xlsx';
+          await UI.downloadExcelRows(sch.sheetName, fname, sch.headers, [sch.sampleRow]);
+          UI.showToast('Template Excel ' + fname + ' berhasil diunduh.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal mengunduh template.', 'danger');
+        } finally {
+          dlTplBtn.disabled = false;
+        }
+      });
+    }
+
+    var exportEditBtn = container.querySelector('#imp-export-edit');
+    if (exportEditBtn) {
+      exportEditBtn.addEventListener('click', async function () {
+        exportEditBtn.disabled = true;
+        exportEditBtn.textContent = 'Menyiapkan Ekspor...';
+        try {
+          var sch = UI.EXCEL_SCHEMAS[state.tab];
+          var rows = [];
+          if (state.tab === 'gtk') {
+            var gRes = await window.SIM004_API.post('bisd.gtk.list', {});
+            var gItems = (gRes && gRes.items) || [];
+            rows = gItems.map(function (g) {
+              return sch.headers.map(function (h) { return g[h] !== undefined && g[h] !== null ? String(g[h]) : ''; });
+            });
+          } else {
+            var sRes = await Promise.all([
+              window.SIM004_API.post('bisd.siswa.list', {}),
+              window.SIM004_API.post('bisd.ortu.list', {})
+            ]);
+            var sItems = (sRes[0] && sRes[0].items) || [];
+            var kItems = (sRes[0] && sRes[0].kelas) || [];
+            var oItems = (sRes[1] && sRes[1].items) || [];
+            var kMap = {};
+            kItems.forEach(function (k) { kMap[k.id] = k.nama_kelas; });
+            var oMap = {};
+            oItems.forEach(function (o) { oMap[o.id_siswa + '|' + o.hubungan] = o; });
+            rows = sItems.map(function (s) {
+              var ay = oMap[s.id + '|Ayah'] || {};
+              var ib = oMap[s.id + '|Ibu'] || {};
+              var wl = oMap[s.id + '|Wali'] || {};
+              var flat = Object.assign({}, s, {
+                kelas_nama: kMap[s.id_kelas_aktif] || '',
+                ayah_nama: ay.nama || '', ayah_nik: ay.nik || '', ayah_tahun_lahir: ay.tahun_lahir || '', ayah_pendidikan: ay.pendidikan || '', ayah_pekerjaan: ay.pekerjaan || '', ayah_penghasilan: ay.penghasilan || '',
+                ibu_nama: ib.nama || '', ibu_nik: ib.nik || '', ibu_tahun_lahir: ib.tahun_lahir || '', ibu_pendidikan: ib.pendidikan || '', ibu_pekerjaan: ib.pekerjaan || '', ibu_penghasilan: ib.penghasilan || '',
+                wali_nama: wl.nama || '', wali_nik: wl.nik || '', wali_tahun_lahir: wl.tahun_lahir || '', wali_pendidikan: wl.pendidikan || '', wali_pekerjaan: wl.pekerjaan || '', wali_penghasilan: wl.penghasilan || ''
+              });
+              return sch.headers.map(function (h) { return flat[h] !== undefined && flat[h] !== null ? String(flat[h]) : ''; });
+            });
+          }
+          var fname = 'Export_Edit_Massal_' + state.tab.toUpperCase() + '_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+          await UI.downloadExcelRows(sch.sheetName, fname, sch.headers, rows);
+          UI.showToast('Berhasil mengekspor ' + rows.length + ' baris ke ' + fname + '.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal mengekspor data untuk edit massal.', 'danger');
+        } finally {
+          exportEditBtn.disabled = false;
+          exportEditBtn.textContent = 'Ekspor Excel untuk Edit Massal (.xlsx)';
+        }
+      });
+    }
+
+    var presetDinasBtn = container.querySelector('#imp-preset-dinas-smp');
+    if (presetDinasBtn) {
+      presetDinasBtn.addEventListener('click', function () {
+        if (!state.workbook) return;
+        var smpSheet = state.sheetNames.find(function (n) { return String(n).trim().toUpperCase() === 'SMP'; });
+        if (smpSheet && state.sheetName !== smpSheet) {
+          state.sheetName = smpSheet;
+          state.rawGrid = extractGridWithMerges(state.workbook.Sheets[smpSheet]);
+        }
+        state.headerRow = 11;
+        buildColumnsAndGuessMapping();
+
+        // Pemetaan eksak Format Data Individu Guru Dinas (Baris 11)
+        var dinasExact = {
+          nama_lengkap: ['nama ptk'],
+          status_kepegawaian: ['status kepegawaian'],
+          nip: ['nip/nipppk (tanpa spasi)', 'nip/nipppk', 'nip'],
+          jk: ['jenis kelamin'],
+          tempat_lahir: ['tempat lahir'],
+          tanggal_lahir: ['tanggal lahir'],
+          pangkat_golongan: ['pangkat/golongan'],
+          nuptk: ['nomor nuptk', 'nuptk'],
+          kualifikasi_pendidikan: ['kualifikasi pendidikan'],
+          jurusan: ['jurusan'],
+          jenis_ptk: ['jabatan'],
+          mapel_ampu: ['pembagian tugas'],
+          jabatan_tugas_tambahan: ['tugas tambahan 1'],
+          tugas_tambahan_2: ['tugas tambahan 2'],
+          beban_jam_mengajar: ['jumlah jam pelajaran (jp) yang diampu', 'jumlah jam pelajaran'],
+          email: ['akun belajar.id'],
+          status_serdik: ['status serdik'],
+          no_hp: ['nomor hp aktif']
+        };
+
+        Object.keys(dinasExact).forEach(function (fieldKey) {
+          var targets = dinasExact[fieldKey];
+          for (var c = 0; c < state.columns.length; c++) {
+            var hNorm = state.columns[c].header.toLowerCase().replace(/\s+/g, ' ').trim();
+            var matched = targets.some(function (t) { return hNorm === t || hNorm.indexOf(t) !== -1; });
+            if (matched) {
+              state.mapping[fieldKey] = String(state.columns[c].index);
+              break;
+            }
+          }
+        });
+
+        render(container);
+        UI.showToast('Preset Format Data Individu Guru (Baris 11) diterapkan pada sheet "' + state.sheetName + '".', 'ok');
+      });
+    }
 
     var savePresetBtn = container.querySelector('#imp-save-preset');
     if (savePresetBtn) {

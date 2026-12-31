@@ -1,23 +1,23 @@
-const CACHE_NAME = 'sim004-shell-v2.1-fase2bc';
+const CACHE_NAME = 'sim004-shell-v2.2-paket-a';
 const SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.svg',
-  './css/styles.css?v=5',
+  './css/styles.css?v=6',
   './js/config.js',
   './js/api.js',
-  './js/ui.js?v=3',
+  './js/ui.js?v=4',
   './js/auth.js',
   './js/modules/dashboard.js?v=3',
   './js/modules/settings.js?v=2',
   './js/modules/users.js?v=1',
   './js/modules/tahun-pelajaran.js?v=1',
   './js/modules/kelas.js?v=1',
-  './js/modules/siswa.js?v=2',
+  './js/modules/siswa.js?v=3',
   './js/modules/orang-tua.js?v=1',
-  './js/modules/gtk.js?v=1',
-  './js/modules/import-dapodik.js?v=1',
+  './js/modules/gtk.js?v=2',
+  './js/modules/import-dapodik.js?v=2',
   './js/modules/ppdb.js?v=1',
   './js/modules/riwayat-pendidikan.js?v=1',
   './js/modules/kenaikan-kelas.js?v=1',
@@ -26,7 +26,7 @@ const SHELL_ASSETS = [
   './js/modules/alumni.js?v=1',
   './js/modules/laporan.js?v=1',
   './js/modules/cetak-buku-induk.js?v=1',
-  './js/app.js?v=5'
+  './js/app.js?v=6'
 ];
 
 self.addEventListener('install', (event) => {

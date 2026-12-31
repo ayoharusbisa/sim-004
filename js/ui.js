@@ -4,15 +4,8 @@
 window.SIM004_UI = (function () {
   var CFG = window.SIM004_CONFIG;
 
-  // 23 Menu dalam 5 Kelompok Lipat sesuai PRD Bagian 2.1
+  // 4 Kelompok Lipat (Dashboard berdiri tunggal di paling atas tanpa grup "Utama")
   var MENU_GROUPS = [
-    {
-      id: 'utama',
-      label: 'Utama',
-      items: [
-        { id: 'dashboard', label: 'Dashboard' }
-      ]
-    },
     {
       id: 'bisd',
       label: 'Buku Induk & Kesiswaan',
@@ -115,8 +108,15 @@ window.SIM004_UI = (function () {
     var nav = document.getElementById('sidebar-nav');
     if (!nav) return;
 
-    var collapsed = getCollapsedGroups();
-    var html = '';
+    var dashActive = activeRoute === 'dashboard' ? ' is-active' : '';
+    var html =
+      '<button type="button" class="nav-item nav-dashboard-btn' + dashActive + '" data-route="dashboard">' +
+      '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">' +
+      '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>' +
+      '<rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>' +
+      '</svg>' +
+      '<span>Dashboard</span>' +
+      '</button>';
 
     MENU_GROUPS.forEach(function (group) {
       var visibleItems = group.items.filter(function (item) {
@@ -124,11 +124,14 @@ window.SIM004_UI = (function () {
       });
       if (visibleItems.length === 0) return;
 
-      var isCollapsed = Boolean(collapsed[group.id]);
-      html += '<div class="nav-group' + (isCollapsed ? ' is-collapsed' : '') + '" data-group-id="' + escapeHtml(group.id) + '">';
+      // Wajib tertutup (collapsed) secara default saat aplikasi baru dibuka/login
+      var hasActiveChild = visibleItems.some(function (it) { return it.id === activeRoute; });
+      var isCollapsed = !hasActiveChild;
+
+      html += '<div class="nav-group nav-group--' + escapeHtml(group.id) + (isCollapsed ? ' is-collapsed' : '') + '" data-group-id="' + escapeHtml(group.id) + '">';
       html += '<button type="button" class="nav-group-toggle" aria-expanded="' + (!isCollapsed) + '">';
       html += '<span>' + escapeHtml(group.label) + '</span>';
-      html += '<svg class="nav-group-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+      html += '<svg class="nav-group-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
       html += '</button>';
       html += '<div class="nav-group-items">';
 
@@ -147,11 +150,9 @@ window.SIM004_UI = (function () {
     nav.querySelectorAll('.nav-group-toggle').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var groupEl = btn.closest('.nav-group');
-        var groupId = groupEl.getAttribute('data-group-id');
         var nowCollapsed = !groupEl.classList.contains('is-collapsed');
         groupEl.classList.toggle('is-collapsed', nowCollapsed);
         btn.setAttribute('aria-expanded', String(!nowCollapsed));
-        setCollapsedGroup(groupId, nowCollapsed);
       });
     });
 
@@ -266,8 +267,79 @@ window.SIM004_UI = (function () {
     };
   }
 
+  var SHEETJS_CDN_URLS = [
+    'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+  ];
+
+  function loadSheetJs() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var tryNext = function (idx) {
+        if (idx >= SHEETJS_CDN_URLS.length) {
+          reject(new Error('Gagal memuat pustaka SheetJS dari CDN. Periksa koneksi internet Anda.'));
+          return;
+        }
+        var sc = document.createElement('script');
+        sc.src = SHEETJS_CDN_URLS[idx];
+        sc.async = true;
+        sc.onload = function () { if (window.XLSX) resolve(); else tryNext(idx + 1); };
+        sc.onerror = function () { tryNext(idx + 1); };
+        document.head.appendChild(sc);
+      };
+      tryNext(0);
+    });
+  }
+
+  async function downloadExcelRows(sheetName, fileName, headers, rowsArray) {
+    await loadSheetJs();
+    var aoa = [headers].concat(rowsArray || []);
+    var ws = window.XLSX.utils.aoa_to_sheet(aoa);
+    var wb = window.XLSX.utils.book_new();
+    window.XLSX.utils.book_append_sheet(wb, ws, sheetName);
+    window.XLSX.writeFile(wb, fileName);
+  }
+
+  var EXCEL_SCHEMAS = {
+    siswa: {
+      sheetName: 'Master_Siswa',
+      headers: [
+        'nis', 'nisn', 'nik', 'nama_lengkap', 'jk', 'tempat_lahir', 'tanggal_lahir',
+        'agama', 'alamat', 'no_hp', 'kelas_nama', 'status', 'asal_sekolah', 'tanggal_diterima',
+        'ayah_nama', 'ayah_nik', 'ayah_tahun_lahir', 'ayah_pendidikan', 'ayah_pekerjaan', 'ayah_penghasilan',
+        'ibu_nama', 'ibu_nik', 'ibu_tahun_lahir', 'ibu_pendidikan', 'ibu_pekerjaan', 'ibu_penghasilan',
+        'wali_nama', 'wali_nik', 'wali_tahun_lahir', 'wali_pendidikan', 'wali_pekerjaan', 'wali_penghasilan'
+      ],
+      sampleRow: [
+        '2026001', '0123456789', '1207010101130001', 'Contoh Nama Siswa', 'L', 'Silagalaga', '2013-01-15',
+        'Islam', 'Jl. Pendidikan No. 1 Silagalaga', '081234567890', 'VII-A', 'Aktif', 'SDN 001 Silagalaga', '2026-07-14',
+        'Contoh Nama Ayah', '', '1980', 'SMA', 'Petani', '2000000',
+        'Contoh Nama Ibu', '', '1983', 'SMA', 'Ibu Rumah Tangga', '0',
+        '', '', '', '', '', ''
+      ]
+    },
+    gtk: {
+      sheetName: 'Master_GTK',
+      headers: [
+        'nama_lengkap', 'nip', 'nuptk', 'nik', 'jk', 'tempat_lahir', 'tanggal_lahir',
+        'status_kepegawaian', 'jenis_ptk', 'mapel_ampu', 'pangkat_golongan', 'tmt_pangkat',
+        'mkg_tahun', 'mkg_bulan', 'gaji_pokok_terakhir', 'tmt_kgb_terakhir',
+        'jabatan_tugas_tambahan', 'tugas_tambahan_2', 'beban_jam_mengajar',
+        'kualifikasi_pendidikan', 'jurusan', 'status_serdik', 'no_hp', 'email'
+      ],
+      sampleRow: [
+        'Contoh Guru, S.Pd', '198501012010011001', '1234567890123456', '1207010101850001', 'L', 'Medan', '1985-01-01',
+        'PNS', 'Guru Mapel', 'Matematika', 'Penata / III-c', '2022-04-01',
+        '12', '4', '3500000', '2024-04-01',
+        'Wali Kelas VII-A', 'Pembina OSIS', '24',
+        'S1', 'Pendidikan Matematika', 'Sudah PPG', '081234567891', 'contoh.guru@guru.smp.belajar.id'
+      ]
+    }
+  };
+
   return {
     MENU_GROUPS: MENU_GROUPS,
+    EXCEL_SCHEMAS: EXCEL_SCHEMAS,
     escapeHtml: escapeHtml,
     getTheme: getTheme,
     applyTheme: applyTheme,
@@ -278,6 +350,8 @@ window.SIM004_UI = (function () {
     closeMobileSidebar: closeMobileSidebar,
     updateConnectionStatus: updateConnectionStatus,
     showToast: showToast,
-    renderErrorState: renderErrorState
+    renderErrorState: renderErrorState,
+    loadSheetJs: loadSheetJs,
+    downloadExcelRows: downloadExcelRows
   };
 })();

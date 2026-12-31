@@ -37,6 +37,31 @@
 
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Muted Corporate Palette untuk 4 Grup Sidebar (Light Mode) */
+  --grp-bisd-head-bg: #2D3B6E;
+  --grp-bisd-head-text: #FFFFFF;
+  --grp-bisd-body-bg: #EEF1FA;
+  --grp-bisd-item-text: #27335E;
+  --grp-bisd-item-hover: #E0E6F7;
+
+  --grp-persuratan-head-bg: #1F5E56;
+  --grp-persuratan-head-text: #FFFFFF;
+  --grp-persuratan-body-bg: #EAF5F3;
+  --grp-persuratan-item-text: #1B4E48;
+  --grp-persuratan-item-hover: #DAECE9;
+
+  --grp-laporan-head-bg: #8C5A1B;
+  --grp-laporan-head-text: #FFFFFF;
+  --grp-laporan-body-bg: #FAF3E6;
+  --grp-laporan-item-text: #6B4312;
+  --grp-laporan-item-hover: #F2E5CE;
+
+  --grp-sistem-head-bg: #3F4754;
+  --grp-sistem-head-text: #FFFFFF;
+  --grp-sistem-body-bg: #F0F2F5;
+  --grp-sistem-item-text: #313844;
+  --grp-sistem-item-hover: #E2E6EC;
 }
 
 [data-theme="dark"] {
@@ -69,6 +94,31 @@
   --status-info-text: #8EC4E4;
 
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+
+  /* Muted Corporate Palette untuk 4 Grup Sidebar (Dark Mode) */
+  --grp-bisd-head-bg: #2A3663;
+  --grp-bisd-head-text: #EBF0FF;
+  --grp-bisd-body-bg: #1E2438;
+  --grp-bisd-item-text: #CBD5F6;
+  --grp-bisd-item-hover: #28304B;
+
+  --grp-persuratan-head-bg: #1B4D47;
+  --grp-persuratan-head-text: #E4F7F4;
+  --grp-persuratan-body-bg: #192B29;
+  --grp-persuratan-item-text: #BFE4DE;
+  --grp-persuratan-item-hover: #223B38;
+
+  --grp-laporan-head-bg: #734A17;
+  --grp-laporan-head-text: #FFF3DE;
+  --grp-laporan-body-bg: #2B2319;
+  --grp-laporan-item-text: #ECD4B1;
+  --grp-laporan-item-hover: #3A2F21;
+
+  --grp-sistem-head-bg: #363D48;
+  --grp-sistem-head-text: #EDF0F5;
+  --grp-sistem-body-bg: #24282F;
+  --grp-sistem-item-text: #D2D8E2;
+  --grp-sistem-item-hover: #2F343E;
 }
 
 *, *::before, *::after {
@@ -342,8 +392,8 @@ p {
 .login-screen.has-bg-image {
   background-color: #161A20;
   background-image:
-    linear-gradient(rgba(15, 18, 24, 0.58), rgba(15, 18, 24, 0.72)),
-    url('../assets/bg-sekolah.webp');
+    linear-gradient(rgba(15, 18, 24, 0.65), rgba(15, 18, 24, 0.68)),
+    var(--login-bg-url, url('../assets/bg-sekolah.webp'));
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -486,10 +536,29 @@ p {
   gap: 8px;
 }
 
+.nav-dashboard-btn {
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 14.5px;
+  font-weight: 700;
+  padding: 10px 12px;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+
+.nav-dashboard-btn.is-active {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
 .nav-group {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--border-hairline);
 }
 
 .nav-group-toggle {
@@ -497,25 +566,26 @@ p {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 6px 8px;
+  padding: 9px 12px;
   border: none;
-  background: transparent;
-  color: var(--text-muted);
+  background: var(--grp-sistem-head-bg);
+  color: var(--grp-sistem-head-text);
   font-family: var(--font-sans);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.25;
   cursor: pointer;
-  border-radius: var(--radius-sm);
   text-align: left;
+  transition: filter 140ms ease;
 }
 
 .nav-group-toggle:hover {
-  background-color: var(--bg-hover);
-  color: var(--text-secondary);
+  filter: brightness(1.06);
 }
 
 .nav-group-chevron {
-  transition: transform 140ms ease;
+  flex-shrink: 0;
+  transition: transform 160ms ease;
 }
 
 .nav-group.is-collapsed .nav-group-chevron {
@@ -530,6 +600,77 @@ p {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  padding: 6px 6px 6px 14px;
+  background-color: var(--grp-sistem-body-bg);
+}
+
+.nav-group-items .nav-item {
+  font-size: 13px;
+  font-weight: 500;
+  padding: 7px 10px;
+  color: var(--grp-sistem-item-text);
+}
+
+.nav-group-items .nav-item:hover:not(:disabled) {
+  background-color: var(--grp-sistem-item-hover);
+  color: var(--grp-sistem-item-text);
+}
+
+/* 4 Warna Grup Muted Corporate */
+.nav-group--bisd .nav-group-toggle {
+  background-color: var(--grp-bisd-head-bg);
+  color: var(--grp-bisd-head-text);
+}
+.nav-group--bisd .nav-group-items {
+  background-color: var(--grp-bisd-body-bg);
+}
+.nav-group--bisd .nav-group-items .nav-item {
+  color: var(--grp-bisd-item-text);
+}
+.nav-group--bisd .nav-group-items .nav-item:hover:not(:disabled) {
+  background-color: var(--grp-bisd-item-hover);
+}
+
+.nav-group--persuratan .nav-group-toggle {
+  background-color: var(--grp-persuratan-head-bg);
+  color: var(--grp-persuratan-head-text);
+}
+.nav-group--persuratan .nav-group-items {
+  background-color: var(--grp-persuratan-body-bg);
+}
+.nav-group--persuratan .nav-group-items .nav-item {
+  color: var(--grp-persuratan-item-text);
+}
+.nav-group--persuratan .nav-group-items .nav-item:hover:not(:disabled) {
+  background-color: var(--grp-persuratan-item-hover);
+}
+
+.nav-group--laporan .nav-group-toggle {
+  background-color: var(--grp-laporan-head-bg);
+  color: var(--grp-laporan-head-text);
+}
+.nav-group--laporan .nav-group-items {
+  background-color: var(--grp-laporan-body-bg);
+}
+.nav-group--laporan .nav-group-items .nav-item {
+  color: var(--grp-laporan-item-text);
+}
+.nav-group--laporan .nav-group-items .nav-item:hover:not(:disabled) {
+  background-color: var(--grp-laporan-item-hover);
+}
+
+.nav-group--sistem .nav-group-toggle {
+  background-color: var(--grp-sistem-head-bg);
+  color: var(--grp-sistem-head-text);
+}
+.nav-group--sistem .nav-group-items {
+  background-color: var(--grp-sistem-body-bg);
+}
+.nav-group--sistem .nav-group-items .nav-item {
+  color: var(--grp-sistem-item-text);
+}
+.nav-group--sistem .nav-group-items .nav-item:hover:not(:disabled) {
+  background-color: var(--grp-sistem-item-hover);
 }
 
 .nav-item {
@@ -545,7 +686,7 @@ p {
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 13.5px;
-  font-weight: 400;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
   transition: background-color 120ms ease, color 120ms ease;
@@ -557,9 +698,15 @@ p {
 }
 
 .nav-item.is-active {
-  background-color: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 500;
+  background-color: var(--accent);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+.nav-group-items .nav-item.is-active,
+.nav-group-items .nav-item.is-active:hover {
+  background-color: var(--accent);
+  color: #FFFFFF;
 }
 
 .nav-item-disabled {
@@ -1355,13 +1502,24 @@ img.ttd-preview-img,
   }
 
   .nav-item {
-    font-size: 15px;
+    font-size: 14px;
     padding: 8px 12px;
   }
 
+  .nav-dashboard-btn {
+    font-size: 15px;
+    padding: 10px 12px;
+  }
+
   .nav-group-toggle {
-    font-size: 13px;
-    padding: 8px 10px;
+    font-size: 15px;
+    font-weight: 700;
+    padding: 10px 12px;
+  }
+
+  .nav-group-items .nav-item {
+    font-size: 13.5px;
+    font-weight: 500;
   }
 
   .data-table {

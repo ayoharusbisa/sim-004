@@ -19,10 +19,10 @@ window.SIM004_APP = (function () {
   var LAZY_MODULES = {
     'tahun-pelajaran': { src: './js/modules/tahun-pelajaran.js?v=1', global: 'SIM004_TAHUN_PELAJARAN' },
     'kelas': { src: './js/modules/kelas.js?v=1', global: 'SIM004_KELAS' },
-    'siswa': { src: './js/modules/siswa.js?v=2', global: 'SIM004_SISWA' },
+    'siswa': { src: './js/modules/siswa.js?v=3', global: 'SIM004_SISWA' },
     'orang-tua': { src: './js/modules/orang-tua.js?v=1', global: 'SIM004_ORANG_TUA' },
-    'guru': { src: './js/modules/gtk.js?v=1', global: 'SIM004_GTK' },
-    'import-dapodik': { src: './js/modules/import-dapodik.js?v=1', global: 'SIM004_IMPORT_DAPODIK' },
+    'guru': { src: './js/modules/gtk.js?v=2', global: 'SIM004_GTK' },
+    'import-dapodik': { src: './js/modules/import-dapodik.js?v=2', global: 'SIM004_IMPORT_DAPODIK' },
     'ppdb': { src: './js/modules/ppdb.js?v=1', global: 'SIM004_PPDB' },
     'riwayat-pendidikan': { src: './js/modules/riwayat-pendidikan.js?v=1', global: 'SIM004_RIWAYAT_PENDIDIKAN' },
     'kenaikan-kelas': { src: './js/modules/kenaikan-kelas.js?v=1', global: 'SIM004_KENAIKAN_KELAS' },
@@ -83,11 +83,21 @@ window.SIM004_APP = (function () {
   function initOptionalLoginBackground() {
     var loginView = document.getElementById('login-view');
     if (!loginView) return;
-    var probe = new Image();
-    probe.onload = function () {
-      loginView.classList.add('has-bg-image');
+    var candidates = ['./assets/bg-sekolah.webp', './assets/bg-sekolah.jpg'];
+    var tryIndex = function (idx) {
+      if (idx >= candidates.length) return;
+      var probe = new Image();
+      probe.onload = function () {
+        var absUrl = new URL(candidates[idx], window.location.href).href;
+        loginView.style.setProperty('--login-bg-url', 'url("' + absUrl + '")');
+        loginView.classList.add('has-bg-image');
+      };
+      probe.onerror = function () {
+        tryIndex(idx + 1);
+      };
+      probe.src = candidates[idx];
     };
-    probe.src = './assets/bg-sekolah.webp';
+    tryIndex(0);
   }
 
   function showLoginScreen(errorMessage) {

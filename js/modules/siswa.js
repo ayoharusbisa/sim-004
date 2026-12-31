@@ -59,6 +59,8 @@ window.SIM004_SISWA = (function () {
     html += '<div class="page-header">';
     html += '<div><h1>Data Induk Siswa</h1><p class="page-desc">Kelola biodata lengkap peserta didik beserta relasi Ayah, Ibu, dan Wali.</p></div>';
     html += '<div class="row-actions">';
+    html += '<button id="sis-tpl-btn" type="button" class="btn btn-secondary btn-sm">Unduh Template Excel (.xlsx)</button>';
+    html += '<button id="sis-export-btn" type="button" class="btn btn-secondary btn-sm">Ekspor Excel untuk Edit Massal (.xlsx)</button>';
     html += '<button id="sis-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang</button>';
     html += '<button id="sis-add-btn" type="button" class="btn btn-primary">Tambah Siswa</button>';
     html += '</div></div>';
@@ -381,6 +383,55 @@ window.SIM004_SISWA = (function () {
 
     var refreshBtn = container.querySelector('#sis-refresh-btn');
     if (refreshBtn) refreshBtn.addEventListener('click', function () { mount(container); });
+
+    var tplBtn = container.querySelector('#sis-tpl-btn');
+    if (tplBtn) {
+      tplBtn.addEventListener('click', async function () {
+        tplBtn.disabled = true;
+        try {
+          var sch = UI.EXCEL_SCHEMAS.siswa;
+          await UI.downloadExcelRows(sch.sheetName, 'Template_Siswa_SIM004.xlsx', sch.headers, [sch.sampleRow]);
+          UI.showToast('Template Excel Siswa berhasil diunduh.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal mengunduh template.', 'danger');
+        } finally {
+          tplBtn.disabled = false;
+        }
+      });
+    }
+
+    var expBtn = container.querySelector('#sis-export-btn');
+    if (expBtn) {
+      expBtn.addEventListener('click', async function () {
+        expBtn.disabled = true;
+        try {
+          var sch = UI.EXCEL_SCHEMAS.siswa;
+          var ortuRes = await window.SIM004_API.post('bisd.ortu.list', {});
+          var oItems = (ortuRes && ortuRes.items) || [];
+          var oMap = {};
+          oItems.forEach(function (o) { oMap[o.id_siswa + '|' + o.hubungan] = o; });
+          var rows = state.items.map(function (s) {
+            var ay = oMap[s.id + '|Ayah'] || {};
+            var ib = oMap[s.id + '|Ibu'] || {};
+            var wl = oMap[s.id + '|Wali'] || {};
+            var flat = Object.assign({}, s, {
+              kelas_nama: getKelasLabel(s.id_kelas_aktif) === '-' ? '' : getKelasLabel(s.id_kelas_aktif),
+              ayah_nama: ay.nama || '', ayah_nik: ay.nik || '', ayah_tahun_lahir: ay.tahun_lahir || '', ayah_pendidikan: ay.pendidikan || '', ayah_pekerjaan: ay.pekerjaan || '', ayah_penghasilan: ay.penghasilan || '',
+              ibu_nama: ib.nama || '', ibu_nik: ib.nik || '', ibu_tahun_lahir: ib.tahun_lahir || '', ibu_pendidikan: ib.pendidikan || '', ibu_pekerjaan: ib.pekerjaan || '', ibu_penghasilan: ib.penghasilan || '',
+              wali_nama: wl.nama || '', wali_nik: wl.nik || '', wali_tahun_lahir: wl.tahun_lahir || '', wali_pendidikan: wl.pendidikan || '', wali_pekerjaan: wl.pekerjaan || '', wali_penghasilan: wl.penghasilan || ''
+            });
+            return sch.headers.map(function (h) { return flat[h] !== undefined && flat[h] !== null ? String(flat[h]) : ''; });
+          });
+          var fname = 'Export_Edit_Massal_SISWA_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+          await UI.downloadExcelRows(sch.sheetName, fname, sch.headers, rows);
+          UI.showToast('Data Siswa (' + rows.length + ' baris) diekspor untuk edit massal.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal mengekspor data siswa.', 'danger');
+        } finally {
+          expBtn.disabled = false;
+        }
+      });
+    }
 
     var addBtn = container.querySelector('#sis-add-btn');
     if (addBtn) addBtn.addEventListener('click', openAddModal);

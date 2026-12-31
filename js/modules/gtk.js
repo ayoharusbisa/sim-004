@@ -45,6 +45,8 @@ window.SIM004_GTK = (function () {
     html += '<div class="page-header">';
     html += '<div><h1>Guru & Tenaga Kependidikan (GTK)</h1><p class="page-desc">Kelola data induk GTK termasuk pangkat, MKG, KGB, dan beban mengajar untuk persuratan dinas.</p></div>';
     html += '<div class="row-actions">';
+    html += '<button id="gtk-tpl-btn" type="button" class="btn btn-secondary btn-sm">Unduh Template Excel (.xlsx)</button>';
+    html += '<button id="gtk-export-btn" type="button" class="btn btn-secondary btn-sm">Ekspor Excel untuk Edit Massal (.xlsx)</button>';
     html += '<button id="gtk-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang</button>';
     html += '<button id="gtk-add-btn" type="button" class="btn btn-primary">Tambah GTK</button>';
     html += '</div></div>';
@@ -54,7 +56,7 @@ window.SIM004_GTK = (function () {
     html += '<div class="field"><label for="gtk-search">Cari GTK</label><input id="gtk-search" type="search" value="' + UI.escapeHtml(state.search) + '" placeholder="Nama, NIP, NUPTK, atau mapel..."></div>';
     html += '<div class="field"><label for="gtk-filter-status">Status Kepegawaian</label><select id="gtk-filter-status">';
     html += '<option value="">Semua Status</option>';
-    ['PNS', 'PPPK', 'Honorer'].forEach(function (st) {
+    ['PNS', 'PPPK', 'PPPK Paruh Waktu', 'Non ASN', 'Honorer'].forEach(function (st) {
       html += '<option value="' + st + '"' + (state.filterStatus === st ? ' selected' : '') + '>' + st + '</option>';
     });
     html += '</select></div>';
@@ -115,13 +117,28 @@ window.SIM004_GTK = (function () {
     html += '<div class="field"><label for="gtk-aktif">Status Aktif</label><select id="gtk-aktif" name="status_aktif"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></div>';
     html += '</div>';
 
-    html += '<div class="form-section-title">2. Kepegawaian & Tugas Mengajar</div>';
+    html += '<div class="form-section-title">2. Kepegawaian, Pendidikan & Tugas Mengajar</div>';
     html += '<div class="form-grid-2">';
-    html += '<div class="field"><label for="gtk-status-peg">Status Kepegawaian</label><select id="gtk-status-peg" name="status_kepegawaian"><option value="PNS">PNS</option><option value="PPPK">PPPK</option><option value="Honorer">Honorer</option></select></div>';
-    html += inputField('gtk-jenis', 'jenis_ptk', 'Jenis PTK (misal: Guru Mapel / Tenaga Administrasi)', 'text');
-    html += inputField('gtk-mapel', 'mapel_ampu', 'Mata Pelajaran Diampu', 'text');
-    html += inputField('gtk-jabatan', 'jabatan_tugas_tambahan', 'Jabatan / Tugas Tambahan', 'text');
-    html += inputField('gtk-jam', 'beban_jam_mengajar', 'Beban Jam Mengajar (JP)', 'number');
+    html += '<div class="field"><label for="gtk-status-peg">Status Kepegawaian</label><select id="gtk-status-peg" name="status_kepegawaian">' +
+      '<option value="PNS">PNS</option>' +
+      '<option value="PPPK">PPPK</option>' +
+      '<option value="PPPK Paruh Waktu">PPPK Paruh Waktu</option>' +
+      '<option value="Non ASN">Non ASN</option>' +
+      '<option value="Honorer">Honorer (Legacy)</option>' +
+      '</select></div>';
+    html += inputField('gtk-jenis', 'jenis_ptk', 'Jabatan / Jenis PTK', 'text');
+    html += inputField('gtk-kualifikasi', 'kualifikasi_pendidikan', 'Kualifikasi Pendidikan (misal: S1 / S2 / D3)', 'text');
+    html += inputField('gtk-jurusan', 'jurusan', 'Jurusan Pendidikan', 'text');
+    html += inputField('gtk-mapel', 'mapel_ampu', 'Pembagian Tugas / Mapel Diampu', 'text');
+    html += inputField('gtk-jabatan', 'jabatan_tugas_tambahan', 'Tugas Tambahan 1', 'text');
+    html += inputField('gtk-tugas2', 'tugas_tambahan_2', 'Tugas Tambahan 2', 'text');
+    html += inputField('gtk-jam', 'beban_jam_mengajar', 'Jumlah Jam Pelajaran (JP)', 'number');
+    html += '<div class="field"><label for="gtk-serdik">Status Serdik / PPG</label><select id="gtk-serdik" name="status_serdik">' +
+      '<option value="">-- Pilih Status Serdik --</option>' +
+      '<option value="Belum PPG">Belum PPG</option>' +
+      '<option value="Sedang PPG">Sedang PPG</option>' +
+      '<option value="Sudah PPG">Sudah PPG</option>' +
+      '</select></div>';
     html += '</div>';
 
     html += '<div class="form-section-title">3. Blok Pangkat, MKG, Gaji Pokok & KGB / SKMT</div>';
@@ -172,7 +189,8 @@ window.SIM004_GTK = (function () {
         'id', 'nama_lengkap', 'nip', 'nuptk', 'nik', 'jk', 'tempat_lahir', 'tanggal_lahir',
         'status_kepegawaian', 'jenis_ptk', 'mapel_ampu', 'pangkat_golongan', 'tmt_pangkat',
         'mkg_tahun', 'mkg_bulan', 'gaji_pokok_terakhir', 'tmt_kgb_terakhir',
-        'jabatan_tugas_tambahan', 'beban_jam_mengajar', 'no_hp', 'email'
+        'jabatan_tugas_tambahan', 'beban_jam_mengajar', 'no_hp', 'email',
+        'kualifikasi_pendidikan', 'jurusan', 'tugas_tambahan_2', 'status_serdik'
       ];
       fields.forEach(function (key) {
         var el = form.elements[key];
@@ -205,6 +223,42 @@ window.SIM004_GTK = (function () {
 
     var refreshBtn = container.querySelector('#gtk-refresh-btn');
     if (refreshBtn) refreshBtn.addEventListener('click', function () { mount(container); });
+
+    var tplBtn = container.querySelector('#gtk-tpl-btn');
+    if (tplBtn) {
+      tplBtn.addEventListener('click', async function () {
+        tplBtn.disabled = true;
+        try {
+          var sch = UI.EXCEL_SCHEMAS.gtk;
+          await UI.downloadExcelRows(sch.sheetName, 'Template_GTK_SIM004.xlsx', sch.headers, [sch.sampleRow]);
+          UI.showToast('Template Excel GTK berhasil diunduh.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal mengunduh template.', 'danger');
+        } finally {
+          tplBtn.disabled = false;
+        }
+      });
+    }
+
+    var expBtn = container.querySelector('#gtk-export-btn');
+    if (expBtn) {
+      expBtn.addEventListener('click', async function () {
+        expBtn.disabled = true;
+        try {
+          var sch = UI.EXCEL_SCHEMAS.gtk;
+          var rows = state.items.map(function (g) {
+            return sch.headers.map(function (h) { return g[h] !== undefined && g[h] !== null ? String(g[h]) : ''; });
+          });
+          var fname = 'Export_Edit_Massal_GTK_' + new Date().toISOString().slice(0, 10) + '.xlsx';
+          await UI.downloadExcelRows(sch.sheetName, fname, sch.headers, rows);
+          UI.showToast('Data GTK (' + rows.length + ' baris) diekspor untuk edit massal.', 'ok');
+        } catch (err) {
+          UI.showToast(err.message || 'Gagal mengekspor data GTK.', 'danger');
+        } finally {
+          expBtn.disabled = false;
+        }
+      });
+    }
 
     var addBtn = container.querySelector('#gtk-add-btn');
     if (addBtn) addBtn.addEventListener('click', function () { openModal(null); });
