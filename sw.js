@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sim004-shell-v3.2-paket-c1';
+const CACHE_NAME = 'sim004-shell-v3.3-paket-c2';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -32,7 +32,7 @@ const SHELL_ASSETS = [
   './js/modules/cetak-buku-induk.js?v=1',
   './js/modules/surat-masuk.js?v=1',
   './js/modules/generator-surat.js?v=3',
-  './js/modules/sppd.js?v=1',
+  './js/modules/sppd.js?v=2',
   './js/modules/buku-agenda.js?v=3',
   './js/modules/master-template.js?v=2',
   './js/app.js?v=9'
