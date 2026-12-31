@@ -28,9 +28,17 @@ window.SIM004_APP = (function () {
     'laporan': { src: './js/modules/laporan.js?v=1', global: 'SIM004_LAPORAN' },
     'cetak-buku-induk': { src: './js/modules/cetak-buku-induk.js?v=1', global: 'SIM004_CETAK_BUKU_INDUK' },
     'surat-masuk': { src: './js/modules/surat-masuk.js?v=1', global: 'SIM004_SURAT_MASUK' },
-    'surat-keluar': { src: './js/modules/generator-surat.js?v=1', global: 'SIM004_GENERATOR_SURAT' },
-    'buku-agenda': { src: './js/modules/buku-agenda.js?v=1', global: 'SIM004_BUKU_AGENDA' },
+    'surat-keluar': { src: './js/modules/generator-surat.js?v=2', global: 'SIM004_GENERATOR_SURAT' },
+    'sppd': { src: './js/modules/sppd.js?v=1', global: 'SIM004_SPPD' },
+    'buku-agenda': { src: './js/modules/buku-agenda.js?v=2', global: 'SIM004_BUKU_AGENDA' },
     'master-template': { src: './js/modules/master-template.js?v=1', global: 'SIM004_MASTER_TEMPLATE' }
+  };
+
+  var BENDAHARA_ALLOWED_ROUTES = {
+    'dashboard': true,
+    'surat-keluar': true,
+    'sppd': true,
+    'buku-agenda': true
   };
 
   var loadedScripts = {};
@@ -156,6 +164,10 @@ window.SIM004_APP = (function () {
     }
 
     currentRoute = routeId || 'dashboard';
+    if (user.peran === 'bendahara' && !BENDAHARA_ALLOWED_ROUTES[currentRoute]) {
+      currentRoute = 'dashboard';
+      UI.showToast('Akses dibatasi untuk peran bendahara.', 'warn');
+    }
     UI.setActiveRouteInSidebar(currentRoute);
 
     var main = document.getElementById('main-content');

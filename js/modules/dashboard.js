@@ -41,6 +41,7 @@ window.SIM004_DASHBOARD = (function () {
     var stats = (data && data.stats) || {};
     var auditList = (data && data.auditTtdDigital) || [];
     var isKepsek = user && user.peran === 'kepsek';
+    var isBendahara = user && user.peran === 'bendahara';
 
     var html = '<div class="stack-lg">';
 
@@ -56,16 +57,26 @@ window.SIM004_DASHBOARD = (function () {
     if (isKepsek) {
       html += '<button id="dash-goto-settings-btn" type="button" class="btn btn-primary">Buka Pengaturan Sekolah</button>';
     }
+    if (isBendahara) {
+      html += '<button id="dash-goto-sppd-btn" type="button" class="btn btn-primary">Buka SPPD Digital</button>';
+      html += '<button id="dash-goto-bank-btn" type="button" class="btn btn-secondary">Buat Surat Bank</button>';
+    }
     html += '</div>';
     html += '</div>';
 
-    // 5 Kartu Statistik Nyata
+    // Kartu Statistik sesuai hak akses peran
     html += '<div class="stats-grid">';
-    html += renderStatCard('Siswa Aktif', stats.siswa_aktif || 0, 'Status Aktif di Master_Siswa');
-    html += renderStatCard('Siswa Mutasi', stats.siswa_mutasi || 0, 'Tercatat di Data_Mutasi');
-    html += renderStatCard('GTK Aktif', stats.gtk_aktif || 0, 'Guru & Tenaga Kependidikan aktif');
-    html += renderStatCard('Surat Masuk Menunggu', stats.surat_masuk_menunggu || 0, 'Status Menunggu / Diproses');
-    html += renderStatCard('Surat Keluar (' + (stats.tahun_berjalan || 2027) + ')', stats.surat_keluar_tahun_ini || 0, 'Nomor urut tahun berjalan');
+    if (isBendahara) {
+      html += renderStatCard('SPPD (' + (stats.tahun_berjalan || 2027) + ')', stats.sppd_tahun_ini || 0, 'Perjalanan dinas tercatat tahun berjalan');
+      html += renderStatCard('Surat Keluar (' + (stats.tahun_berjalan || 2027) + ')', stats.surat_keluar_tahun_ini || 0, 'Nomor urut terpadu tahun berjalan');
+    } else {
+      html += renderStatCard('Siswa Aktif', stats.siswa_aktif || 0, 'Status Aktif di Master_Siswa');
+      html += renderStatCard('Siswa Mutasi', stats.siswa_mutasi || 0, 'Tercatat di Data_Mutasi');
+      html += renderStatCard('GTK Aktif', stats.gtk_aktif || 0, 'Guru & Tenaga Kependidikan aktif');
+      html += renderStatCard('Surat Masuk Menunggu', stats.surat_masuk_menunggu || 0, 'Status Menunggu / Diproses');
+      html += renderStatCard('Surat Keluar (' + (stats.tahun_berjalan || 2027) + ')', stats.surat_keluar_tahun_ini || 0, 'Nomor urut tahun berjalan');
+      html += renderStatCard('SPPD (' + (stats.tahun_berjalan || 2027) + ')', stats.sppd_tahun_ini || 0, 'Paket SPT + SPD tahun berjalan');
+    }
     html += '</div>';
 
     // Kartu Audit TTD Digital (Khusus kepsek)
@@ -135,6 +146,20 @@ window.SIM004_DASHBOARD = (function () {
     if (emptySettingsBtn && typeof navigate === 'function') {
       emptySettingsBtn.addEventListener('click', function () {
         navigate('pengaturan');
+      });
+    }
+
+    var gotoSppdBtn = container.querySelector('#dash-goto-sppd-btn');
+    if (gotoSppdBtn && typeof navigate === 'function') {
+      gotoSppdBtn.addEventListener('click', function () {
+        navigate('sppd');
+      });
+    }
+
+    var gotoBankBtn = container.querySelector('#dash-goto-bank-btn');
+    if (gotoBankBtn && typeof navigate === 'function') {
+      gotoBankBtn.addEventListener('click', function () {
+        navigate('surat-keluar');
       });
     }
   }

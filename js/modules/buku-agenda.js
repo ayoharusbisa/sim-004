@@ -20,21 +20,31 @@ window.SIM004_BUKU_AGENDA = (function () {
       '</div>';
   }
 
-  async function mount(container) {
+  async function mount(container, user) {
     renderSkeleton(container);
+    var isBendahara = Boolean(user && user.peran === 'bendahara');
+    state.isBendahara = isBendahara;
+    if (isBendahara) state.tab = 'keluar';
+
     try {
-      var res = await Promise.all([
-        window.SIM004_API.post('persuratan.sk.list', {}),
-        window.SIM004_API.post('persuratan.sm.list', {})
-      ]);
-      state.skItems = (res[0] && res[0].items) || [];
-      state.smItems = (res[1] && res[1].items) || [];
+      if (isBendahara) {
+        var skRes = await window.SIM004_API.post('persuratan.sk.list', {});
+        state.skItems = (skRes && skRes.items) || [];
+        state.smItems = [];
+      } else {
+        var res = await Promise.all([
+          window.SIM004_API.post('persuratan.sk.list', {}),
+          window.SIM004_API.post('persuratan.sm.list', {})
+        ]);
+        state.skItems = (res[0] && res[0].items) || [];
+        state.smItems = (res[1] && res[1].items) || [];
+      }
       render(container);
     } catch (err) {
       var errState = UI.renderErrorState(
         'Gagal Memuat Buku Agenda',
         err.message || 'Tidak dapat membaca agenda surat dari server.',
-        function () { mount(container); }
+        function () { mount(container, user); }
       );
       container.innerHTML = errState.html;
       errState.bind(container);
@@ -54,12 +64,16 @@ window.SIM004_BUKU_AGENDA = (function () {
     html += '<div><h1>Buku Agenda & Arsip Lama</h1><p class="page-desc">Arsip terpadu seluruh Surat Keluar, Surat Masuk, dan pencatatan Arsip Lama sekolah.</p></div>';
     html += '<div class="row-actions">';
     html += '<button id="ag-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang</button>';
-    html += '<button id="ag-arsip-btn" type="button" class="btn btn-primary">Catat Arsip Lama</button>';
+    if (!state.isBendahara) {
+      html += '<button id="ag-arsip-btn" type="button" class="btn btn-primary">Catat Arsip Lama</button>';
+    }
     html += '</div></div>';
 
     html += '<div class="tab-bar" role="tablist">';
     html += '<button type="button" class="tab-btn' + (state.tab === 'keluar' ? ' is-active' : '') + '" data-ag-tab="keluar" role="tab">Agenda Surat Keluar (' + state.skItems.length + ')</button>';
-    html += '<button type="button" class="tab-btn' + (state.tab === 'masuk' ? ' is-active' : '') + '" data-ag-tab="masuk" role="tab">Agenda Surat Masuk (' + state.smItems.length + ')</button>';
+    if (!state.isBendahara) {
+      html += '<button type="button" class="tab-btn' + (state.tab === 'masuk' ? ' is-active' : '') + '" data-ag-tab="masuk" role="tab">Agenda Surat Masuk (' + state.smItems.length + ')</button>';
+    }
     html += '</div>';
 
     html += '<section class="card stack-md">';
@@ -106,7 +120,9 @@ window.SIM004_BUKU_AGENDA = (function () {
           if (item.file_id_pdf) {
             html += '<button type="button" class="btn btn-secondary btn-sm" data-ag-dl-sk="' + UI.escapeHtml(item.file_id_pdf) + '">Unduh PDF</button>';
           }
-          html += '<button type="button" class="btn btn-danger btn-sm" data-ag-del-sk="' + UI.escapeHtml(item.id) + '">Hapus</button>';
+          if (!state.isBendahara) {
+            html += '<button type="button" class="btn btn-danger btn-sm" data-ag-del-sk="' + UI.escapeHtml(item.id) + '">Hapus</button>';
+          }
           html += '</div></td></tr>';
         });
         html += '</tbody></table></div>';
@@ -254,11 +270,14 @@ window.SIM004_BUKU_AGENDA = (function () {
     var pendingFile = { base64: '', mimeType: '', fileName: '' };
 
     function closeModal() { modal.hidden = true; form.reset(); errBox.hidden = true; pendingFile = { base64: '', mimeType: '', fileName: '' }; }
-    container.querySelector('#ag-arsip-btn').addEventListener('click', function () {
-      form.reset();
-      errBox.hidden = true;
-      modal.hidden = false;
-    });
+    var openArsipBtn = container.querySelector('#ag-arsip-btn');
+    if (openArsipBtn) {
+      openArsipBtn.addEventListener('click', function () {
+        form.reset();
+        errBox.hidden = true;
+        modal.hidden = false;
+      });
+    }
     container.querySelector('#ag-arsip-close').addEventListener('click', closeModal);
     container.querySelector('#ar-cancel').addEventListener('click', closeModal);
     modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });

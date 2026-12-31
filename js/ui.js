@@ -5,41 +5,43 @@ window.SIM004_UI = (function () {
   var CFG = window.SIM004_CONFIG;
 
   // 4 Kelompok Lipat (Dashboard berdiri tunggal di paling atas tanpa grup "Utama")
+  // Least-privilege RBAC: peran bendahara hanya melihat Persuratan (Surat Bank, SPPD Digital, Buku Agenda Keluar)
   var MENU_GROUPS = [
     {
       id: 'bisd',
       label: 'Buku Induk & Kesiswaan',
       items: [
-        { id: 'siswa', label: 'Data Induk Siswa' },
-        { id: 'ppdb', label: 'Penerimaan Siswa Baru' },
-        { id: 'orang-tua', label: 'Orang Tua / Wali' },
-        { id: 'guru', label: 'Guru' },
-        { id: 'kelas', label: 'Kelas' },
-        { id: 'tahun-pelajaran', label: 'Tahun Pelajaran' },
-        { id: 'riwayat-pendidikan', label: 'Riwayat Pendidikan' },
-        { id: 'kenaikan-kelas', label: 'Kenaikan Kelas' },
-        { id: 'mutasi', label: 'Mutasi' },
-        { id: 'kelulusan', label: 'Kelulusan' },
-        { id: 'alumni', label: 'Alumni' }
+        { id: 'siswa', label: 'Data Induk Siswa', roles: ['kepsek', 'tu'] },
+        { id: 'ppdb', label: 'Penerimaan Siswa Baru', roles: ['kepsek', 'tu'] },
+        { id: 'orang-tua', label: 'Orang Tua / Wali', roles: ['kepsek', 'tu'] },
+        { id: 'guru', label: 'Guru', roles: ['kepsek', 'tu'] },
+        { id: 'kelas', label: 'Kelas', roles: ['kepsek', 'tu'] },
+        { id: 'tahun-pelajaran', label: 'Tahun Pelajaran', roles: ['kepsek', 'tu'] },
+        { id: 'riwayat-pendidikan', label: 'Riwayat Pendidikan', roles: ['kepsek', 'tu'] },
+        { id: 'kenaikan-kelas', label: 'Kenaikan Kelas', roles: ['kepsek', 'tu'] },
+        { id: 'mutasi', label: 'Mutasi', roles: ['kepsek', 'tu'] },
+        { id: 'kelulusan', label: 'Kelulusan', roles: ['kepsek', 'tu'] },
+        { id: 'alumni', label: 'Alumni', roles: ['kepsek', 'tu'] }
       ]
     },
     {
       id: 'persuratan',
       label: 'Persuratan & AI',
       items: [
-        { id: 'surat-masuk', label: 'Surat Masuk & Analisis AI' },
-        { id: 'surat-keluar', label: 'Generator Surat Keluar' },
-        { id: 'buku-agenda', label: 'Buku Agenda & Arsip Lama' },
-        { id: 'master-template', label: 'Master Template & Gaya Bahasa' }
+        { id: 'surat-masuk', label: 'Surat Masuk & Analisis AI', roles: ['kepsek', 'tu'] },
+        { id: 'surat-keluar', label: 'Generator Surat Keluar', roles: ['kepsek', 'tu', 'bendahara'] },
+        { id: 'sppd', label: 'SPPD Digital', roles: ['kepsek', 'tu', 'bendahara'] },
+        { id: 'buku-agenda', label: 'Buku Agenda & Arsip Lama', roles: ['kepsek', 'tu', 'bendahara'] },
+        { id: 'master-template', label: 'Master Template & Gaya Bahasa', roles: ['kepsek', 'tu'] }
       ]
     },
     {
       id: 'laporan',
       label: 'Data & Laporan',
       items: [
-        { id: 'import-dapodik', label: 'Import Dapodik' },
-        { id: 'laporan', label: 'Laporan' },
-        { id: 'cetak-buku-induk', label: 'Cetak Buku Induk' }
+        { id: 'import-dapodik', label: 'Import Dapodik', roles: ['kepsek', 'tu'] },
+        { id: 'laporan', label: 'Laporan', roles: ['kepsek', 'tu'] },
+        { id: 'cetak-buku-induk', label: 'Cetak Buku Induk', roles: ['kepsek', 'tu'] }
       ]
     },
     {
@@ -48,7 +50,7 @@ window.SIM004_UI = (function () {
       items: [
         { id: 'pengaturan', label: 'Pengaturan Sekolah', roles: ['kepsek'] },
         { id: 'manajemen-pengguna', label: 'Manajemen Pengguna', roles: ['kepsek'] },
-        { id: 'log-aktivitas', label: 'Log Aktivitas' },
+        { id: 'log-aktivitas', label: 'Log Aktivitas', roles: ['kepsek', 'tu'] },
         { id: 'backup-restore', label: 'Backup & Restore', roles: ['kepsek'] }
       ]
     }

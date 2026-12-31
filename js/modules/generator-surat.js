@@ -28,21 +28,27 @@ window.SIM004_GENERATOR_SURAT = (function () {
       '</div>';
   }
 
-  async function mount(container) {
+  async function mount(container, user) {
     renderSkeleton(container);
+    var isBendahara = Boolean(user && user.peran === 'bendahara');
+    state.isBendahara = isBendahara;
     try {
       var res = await window.SIM004_API.post('persuratan.sk.getFormInit', {});
-      state.templates = (res && res.templates) || [];
+      var rawTemplates = (res && res.templates) || [];
+      state.templates = isBendahara
+        ? rawTemplates.filter(function (t) { return String(t.kategori || '') === 'Keuangan'; })
+        : rawTemplates;
       state.gtk = (res && res.gtk) || [];
       state.siswa = (res && res.siswa) || [];
       state.kelas = (res && res.kelas) || [];
       state.bankConfig = (res && res.bankConfig) || { nama_bank: 'Bank Sumut', nomor_rekening_bos: '' };
       state.tanggalSurat = (res && res.today) || new Date().toISOString().slice(0, 10);
-      if (state.templates.length > 0 && !state.selectedTemplateId) {
+      var stillValid = state.templates.some(function (t) { return t.id === state.selectedTemplateId; });
+      if (state.templates.length > 0 && !stillValid) {
         var first = state.templates[0];
         state.selectedTemplateId = first.id;
-        state.kodeKlasifikasi = first.kode_klasifikasi_default || '800';
-        state.modeTtd = first.mode_ttd_default || 'TTD_DIGITAL';
+        state.kodeKlasifikasi = first.kode_klasifikasi_default || '900';
+        state.modeTtd = first.mode_ttd_default || 'TTD_BASAH';
       }
       state.nomorPreview = (res && res.nextNomor && res.nextNomor.nomor_surat_lengkap) || '';
       render(container);
@@ -50,7 +56,7 @@ window.SIM004_GENERATOR_SURAT = (function () {
       var errState = UI.renderErrorState(
         'Gagal Memuat Generator Surat Keluar',
         err.message || 'Tidak dapat memuat template dan data master.',
-        function () { mount(container); }
+        function () { mount(container, user); }
       );
       container.innerHTML = errState.html;
       errState.bind(container);
@@ -67,8 +73,14 @@ window.SIM004_GENERATOR_SURAT = (function () {
 
     var html = '<div class="form-container stack-lg">';
     html += '<div class="page-header">';
-    html += '<div><h1>Generator Surat Keluar</h1><p class="page-desc">Terbitkan surat dinas resmi ber-nomor urut terpadu dan cetak PDF A4 langsung ke arsip Drive privat.</p></div>';
-    html += '<div class="row-actions"><button id="gen-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang</button></div>';
+    html += '<div><h1>Generator Surat Keluar</h1><p class="page-desc">' +
+      (state.isBendahara
+        ? 'Mode Bendahara: penerbitan surat kategori Keuangan (Permohonan Rekening Koran & Cek/Bilyet Giro Bank).'
+        : 'Terbitkan surat dinas resmi ber-nomor urut terpadu dan cetak PDF A4 langsung ke arsip Drive privat.') +
+      '</p></div>';
+    html += '<div class="row-actions">' +
+      (state.isBendahara ? '<span class="status-pill status-info">Khusus Keuangan</span>' : '') +
+      '<button id="gen-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang</button></div>';
     html += '</div>';
 
     if (state.lastResult) {

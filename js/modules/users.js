@@ -48,10 +48,11 @@ window.SIM004_USERS = (function () {
     html += '<div class="page-header">';
     html += '<div>';
     html += '<h1>Manajemen Pengguna</h1>';
-    html += '<p class="page-desc">Kelola kata sandi sementara akun staf TU tanpa memerlukan email atau OTP.</p>';
+    html += '<p class="page-desc">Kelola akun Kepala Sekolah, Staf TU, dan Bendahara (tambah, ubah peran, dan reset kata sandi sementara).</p>';
     html += '</div>';
     html += '<div class="row-actions">';
     html += '<button id="users-refresh-btn" type="button" class="btn btn-secondary">Muat Ulang Daftar</button>';
+    html += '<button id="users-add-btn" type="button" class="btn btn-primary">Tambah Pengguna</button>';
     html += '</div>';
     html += '</div>';
 
@@ -80,7 +81,8 @@ window.SIM004_USERS = (function () {
         html += '<td>' + UI.escapeHtml(item.peran) + '</td>';
         html += '<td>' + statusBadge + '</td>';
         html += '<td class="tabular">' + UI.escapeHtml(item.terakhir_login || '-') + '</td>';
-        html += '<td>';
+        html += '<td><div class="table-actions">';
+        html += '<button type="button" class="btn btn-ghost btn-sm" data-user-edit="' + UI.escapeHtml(item.username) + '">Edit</button>';
         if (isSelf) {
           html += '<button type="button" class="btn btn-ghost btn-sm" data-change-own-pw="1">Ganti Password</button>';
         } else {
@@ -88,7 +90,7 @@ window.SIM004_USERS = (function () {
             UI.escapeHtml(item.username) + '" data-reset-nama="' +
             UI.escapeHtml(item.nama_lengkap) + '">Reset Password</button>';
         }
-        html += '</td>';
+        html += '</div></td>';
         html += '</tr>';
       });
       html += '</tbody></table></div>';
@@ -111,13 +113,16 @@ window.SIM004_USERS = (function () {
         html += '<span>Peran: <strong>' + UI.escapeHtml(item.peran) + '</strong></span>';
         html += '<span>Login terakhir: ' + UI.escapeHtml(item.terakhir_login || '-') + '</span>';
         html += '</div>';
+        html += '<div class="row-actions">';
+        html += '<button type="button" class="btn btn-secondary btn-sm" data-user-edit="' + UI.escapeHtml(item.username) + '">Edit Akun</button>';
         if (isSelf) {
-          html += '<button type="button" class="btn btn-secondary btn-full" data-change-own-pw="1">Ganti Password Akun Ini</button>';
+          html += '<button type="button" class="btn btn-secondary btn-sm" data-change-own-pw="1">Ganti Password</button>';
         } else {
-          html += '<button type="button" class="btn btn-secondary btn-full" data-reset-username="' +
+          html += '<button type="button" class="btn btn-secondary btn-sm" data-reset-username="' +
             UI.escapeHtml(item.username) + '" data-reset-nama="' +
             UI.escapeHtml(item.nama_lengkap) + '">Reset Password</button>';
         }
+        html += '</div>';
         html += '</div>';
       });
       html += '</div>';
@@ -129,6 +134,24 @@ window.SIM004_USERS = (function () {
     html += '<h3>Catatan Pemulihan Kepala Sekolah</h3>';
     html += '<p class="text-secondary">Jika akun Kepala Sekolah lupa kata sandi, buka editor Google Apps Script dan jalankan fungsi darurat <code>resetKepsekPasswordManual_()</code> pada berkas <code>backend/Auth.gs</code>.</p>';
     html += '</section>';
+
+    // Modal Tambah / Edit Pengguna (mendukung peran kepsek, tu, bendahara)
+    html += '<div id="user-edit-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="user-edit-title" hidden>';
+    html += '<div class="modal-dialog">';
+    html += '<div class="modal-header"><h2 id="user-edit-title">Tambah Pengguna Baru</h2>';
+    html += '<button id="user-edit-close" type="button" class="btn btn-ghost icon-btn" aria-label="Tutup modal"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg></button></div>';
+    html += '<form id="user-edit-form" class="modal-body stack-md" novalidate>';
+    html += '<input id="ue-is-edit" type="hidden" value="0">';
+    html += '<div class="field"><label for="ue-username">Username (huruf kecil tanpa spasi)</label><input id="ue-username" type="text" placeholder="Contoh: bendahara" required></div>';
+    html += '<div class="field"><label for="ue-nama">Nama Lengkap</label><input id="ue-nama" type="text" placeholder="Contoh: Bendahara BOS" required></div>';
+    html += '<div class="form-grid-2">';
+    html += '<div class="field"><label for="ue-peran">Peran / Hak Akses</label><select id="ue-peran"><option value="bendahara">bendahara (SPPD & Surat Bank)</option><option value="tu">tu (BISD & Persuratan)</option><option value="kepsek">kepsek (Akses Penuh)</option></select></div>';
+    html += '<div class="field"><label for="ue-status">Status Akun</label><select id="ue-status"><option value="true">Aktif</option><option value="false">Nonaktif</option></select></div>';
+    html += '</div>';
+    html += '<div id="ue-pw-wrap" class="field"><label for="ue-password">Kata Sandi Awal (minimal 6 karakter)</label><input id="ue-password" type="password" autocomplete="new-password" placeholder="Minimal 6 karakter"></div>';
+    html += '<div id="ue-error" class="inline-alert inline-alert-danger" role="alert" hidden></div>';
+    html += '<div class="modal-footer"><button id="ue-cancel" type="button" class="btn btn-secondary">Batal</button><button id="ue-submit" type="submit" class="btn btn-primary">Simpan Pengguna</button></div>';
+    html += '</form></div></div>';
 
     // Modal Reset Password User Lain
     html += '<div id="admin-reset-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="admin-reset-title" hidden>';
@@ -160,14 +183,117 @@ window.SIM004_USERS = (function () {
     html += '</div>';
     container.innerHTML = html;
 
-    bindEvents(container, currentUser, onOpenChangeOwnPassword);
+    bindEvents(container, currentUser, users, onOpenChangeOwnPassword);
   }
 
-  function bindEvents(container, currentUser, onOpenChangeOwnPassword) {
+  function bindEvents(container, currentUser, users, onOpenChangeOwnPassword) {
     var refreshBtn = container.querySelector('#users-refresh-btn');
     if (refreshBtn) {
       refreshBtn.addEventListener('click', function () {
         mount(container, currentUser, onOpenChangeOwnPassword);
+      });
+    }
+
+    // Tambah / Edit Pengguna
+    var ueModal = container.querySelector('#user-edit-modal');
+    var ueForm = container.querySelector('#user-edit-form');
+    var ueTitle = container.querySelector('#user-edit-title');
+    var ueIsEdit = container.querySelector('#ue-is-edit');
+    var ueUsername = container.querySelector('#ue-username');
+    var ueNama = container.querySelector('#ue-nama');
+    var uePeran = container.querySelector('#ue-peran');
+    var ueStatus = container.querySelector('#ue-status');
+    var uePwWrap = container.querySelector('#ue-pw-wrap');
+    var uePw = container.querySelector('#ue-password');
+    var ueErr = container.querySelector('#ue-error');
+    var ueSubmit = container.querySelector('#ue-submit');
+
+    function closeUeModal() {
+      if (ueModal) ueModal.hidden = true;
+      if (ueForm) ueForm.reset();
+      if (ueErr) ueErr.hidden = true;
+    }
+
+    function openUeModal(item) {
+      if (!ueModal || !ueForm) return;
+      ueForm.reset();
+      ueErr.hidden = true;
+      if (item) {
+        ueTitle.textContent = 'Edit Pengguna: ' + item.username;
+        ueIsEdit.value = '1';
+        ueUsername.value = item.username;
+        ueUsername.readOnly = true;
+        ueNama.value = item.nama_lengkap || '';
+        uePeran.value = item.peran || 'tu';
+        ueStatus.value = item.status_aktif ? 'true' : 'false';
+        if (uePwWrap) uePwWrap.hidden = true;
+      } else {
+        ueTitle.textContent = 'Tambah Pengguna Baru';
+        ueIsEdit.value = '0';
+        ueUsername.value = '';
+        ueUsername.readOnly = false;
+        ueNama.value = '';
+        uePeran.value = 'bendahara';
+        ueStatus.value = 'true';
+        if (uePwWrap) uePwWrap.hidden = false;
+      }
+      ueModal.hidden = false;
+      (item ? ueNama : ueUsername).focus();
+    }
+
+    var addBtn = container.querySelector('#users-add-btn');
+    if (addBtn) addBtn.addEventListener('click', function () { openUeModal(null); });
+    var ueClose = container.querySelector('#user-edit-close');
+    var ueCancel = container.querySelector('#ue-cancel');
+    if (ueClose) ueClose.addEventListener('click', closeUeModal);
+    if (ueCancel) ueCancel.addEventListener('click', closeUeModal);
+    if (ueModal) ueModal.addEventListener('click', function (e) { if (e.target === ueModal) closeUeModal(); });
+
+    container.querySelectorAll('[data-user-edit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var u = btn.getAttribute('data-user-edit');
+        var found = (users || []).find(function (x) { return x.username === u; });
+        if (found) openUeModal(found);
+      });
+    });
+
+    if (ueForm) {
+      ueForm.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        var isEdit = ueIsEdit.value === '1';
+        var payload = {
+          isEdit: isEdit,
+          username: ueUsername.value.trim().toLowerCase(),
+          nama_lengkap: ueNama.value.trim(),
+          peran: uePeran.value,
+          status_aktif: ueStatus.value === 'true',
+          password: uePw.value
+        };
+        if (!payload.username || !payload.nama_lengkap) {
+          ueErr.textContent = 'Username dan nama lengkap wajib diisi.';
+          ueErr.hidden = false;
+          return;
+        }
+        if (!isEdit && (!payload.password || payload.password.length < 6)) {
+          ueErr.textContent = 'Kata sandi awal minimal 6 karakter.';
+          ueErr.hidden = false;
+          return;
+        }
+        ueErr.hidden = true;
+        ueSubmit.disabled = true;
+        ueSubmit.textContent = 'Menyimpan...';
+        try {
+          await window.SIM004_API.post('users.save', payload);
+          closeUeModal();
+          UI.showToast('Akun ' + payload.username + ' (' + payload.peran + ') berhasil disimpan.', 'ok');
+          mount(container, currentUser, onOpenChangeOwnPassword);
+        } catch (err) {
+          ueErr.textContent = err.message || 'Gagal menyimpan pengguna.';
+          ueErr.hidden = false;
+        } finally {
+          ueSubmit.disabled = false;
+          ueSubmit.textContent = 'Simpan Pengguna';
+        }
       });
     }
 
